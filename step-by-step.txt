@@ -1,0 +1,84 @@
+
+STEP-BY-STEP PLAN — План пошаговой доработки бота.
+Каждый шаг = одна конкретная задача. Не переходить к следующему без завершения текущего.
+"""
+
+🧠 ЭТАП 1: Перцепция и Память (Глаза и Долгосрочная память)
+Цель: Бот должен запоминать мир, не переполняя RAM, и обучаться свойствам предметов без ложных срабатываний.
+Шаг 1.1: Модификация memory/map_core.py (LRU-кэш и Risk Map)
+Задача: Внедрить вытеснение старых чанков и слой опасностей.
+Точные действия:
+Добавить в __init__: self.chunk_access_time = {} и self.risk_map = {} (словарь {(x,y,z): risk_score}).
+В методе update_chunk: при обновлении чанка фиксировать self.chunk_access_time[(cx,cy,cz)] = time.time().
+Добавить метод _evict_oldest_chunk(): если len(self.chunks) > 500, найти ключ с минимальным chunk_access_time, вызвать save_chunk_to_disk(key) (дописать в world.map), и удалить из self.chunks и self.chunk_access_time.
+Добавить метод add_risk(x, y, z, amount=1): увеличивает risk_score в радиусе 3 блоков от координат.
+DoD: При искусственной генерации 600 чанков память Python остается стабильной, а старые чанки корректно дописываются в world.map.
+Шаг 1.2: Создание knowledge.py (State-Machine валидации тегов)
+Задача: Реализовать цикл «Гипотеза → Верификация → Подтверждение» для всех действий.
+Точные действия:
+get_category_items(category): читает minecraft_knowledge_base.json + применяет логические предикаты (напр., item.endswith("_seeds") для PLANTABLE).
+record_hypothesis(item, action, target_block, context): создает запись в оперативной памяти с confidence = 0.5, status = "Tentative", timestamp = time.time().
+verify_hypothesis(item, action, target_block, expected_event): проверяет, произошло ли expected_event (напр., появление crop или item_entity на координатах) в течение 5 секунд.
+Если успех: confidence += 0.3. Если > 0.8 → сохранить в JSON. Если провал: confidence -= 0.5. Если < 0.2 → удалить и добавить в blacklist на 30 мин.
+DoD: Бот не пытается «посадить» dirt, так как контекстная валидация (target_block != farmland) отклоняет гипотезу, а confidence падает.
+⚙️ ЭТАП 2: Когнитивный Движок (Мозг)
+Цель: Превращать абстрактные желания в безопасные, проверяемые планы действий без зависаний.
+Шаг 2.1: Реализация brain/goal_system.py (Защита от комбинаторного взрыва)
+Задача: Функция resolve_goal(goal_name, current_inventory, visited_set=None, depth=0).
+Точные действия:
+Инициализировать visited_set = set() при первом вызове.
+Проверка: if goal_name in visited_set: raise CircularDependencyError.
+Проверка: if depth > 8: return {"error": "Goal too complex for current Tier"}.
+Проверка кэша (Memoization): если (goal_name, hash(inventory)) есть в кэше, вернуть готовый план.
+Рекурсивно разбить цель на подзадачи, добавляя goal_name в visited_set.
+DoD: Запрос «Алмазная кирка» на старте игры (Tier 0) корректно возвращает ошибку сложности, а не вешает CPU бесконечной рекурсией.
+Шаг 2.2: Реализация brain/planner.py (Стратег)
+Задача: Оценивать текущий BOT_TIER и инвентарь, выбирать глобальную цель.
+Точные действия: Написать правила вида: if tier == 0 and "wood" not in inventory: return "chop_wood". Передать выбранную цель в goal_system.
+DoD: Бот последовательно ставит цели: Дерево → Верстак → Каменная кирка.
+🎛️ ЭТАП 3: Оркестратор и Рефлексы (Сердце системы)
+Цель: Координировать модули, гарантировать реакцию < 50 мс на угрозы и управлять частотой вычислений.
+Шаг 3.1: Модификация core.py (Главный цикл и Watchdog)
+Задача: Внедрить 3-уровневую матрицу Utility AI и жесткий рефлекс.
+Точные действия: В цикле while True::
+Уровень 0 (Каждые 50 мс / 20 Гц): reflex_check(BOT_STATE). Если dist(enemy) < 3 или health < 4 → НЕМЕДЛЕННО вернуть {"action": "ATTACK", "entityId": ...} или {"action": "ROUTE", "mode": "PANIC_EVADE"}. Прервать всё остальное.
+Уровень 1 (Каждые 500 мс): Пересчет Utility Score для survival и resource только если установлен dirty_flag (инвентарь/здоровье изменились).
+Уровень 2 (Каждые 3-5 сек): Пересчет стратегических целей (planner).
+Выбрать модуль с наивысшим Score. Вызвать его execute().
+Обработка Failure Counter: если модуль возвращает REPLAN, инкрементировать счетчик. Если счетчик > 2 для этой координаты → применить Escalation Matrix (Local Fix → Subgoal Replan → Goal Abort).
+DoD: При появлении крипера в 2 блоках во время крафта, бот мгновенно (в следующем тике) прерывает крафт и атакует/убегает.
+🛠️ ЭТАП 4: Исполнительные Модули (Руки)
+Цель: Реализация конкретных действий со встроенной защитой от сбоев (Pre-condition validation).
+Общий интерфейс для ВСЕХ модулей (survival.py, resource.py, farming.py, base.py):
+get_utility_score(state) -> float (0.0 - 1.0)
+execute(state, world_map) -> dict (команда для JS) или "REPLAN"
+Шаг 4.1: modules/resource.py (Добыча)
+Логика: Найти блок через map_core.find_nearest. Pre-condition: world_map.get_block(target_pos) == target_block. Если False → вернуть "REPLAN".
+DoD: Если игрок срубил дерево, пока бот шел к нему, бот не пытается копать воздух, а возвращает "REPLAN", и Оркестратор ищет новое дерево.
+Шаг 4.2: modules/farming.py (Фермерство)
+Логика: Использует knowledge.get_category_items("PLANTABLE"). Находит farmland. Отправляет PLACE. После успеха JS вызывает knowledge.verify_hypothesis.
+DoD: Бот успешно сажает любые семена, определенные в JSON или выученные динамически, и корректно обрабатывает ложные срабатывания.
+Шаг 4.3: modules/base.py (Логистика)
+Логика: Если len(inventory) > 80% → Score повышается до 0.9. Поиск ближайшего chest. Логика CHEST_DEPOSIT.
+DoD: Бот автоматически разгружает инвентарь при заполнении, не забывая о глобальной цели.
+🔗 ЭТАП 5: Транспортный слой и JS-Reflex Fallback (Нервная система)
+Цель: Обеспечить выполнение команд и подстраховку на случай зависания Python.
+Шаг 5.1: Модификация farmer_core.js
+Задача: Добавить JS Watchdog и корректную обработку команд.
+Точные действия:
+В setInterval (каждые 100 мс): если time_since_last_python_response > 100 И entities.some(e => e.type === 'mob' && dist < 3), активировать PANIC_MODE.
+PANIC_MODE: JS самостоятельно отправляет команду ROUTE назад от врага и JUMP, игнорируя Python, пока связь не восстановится.
+В handlePythonCommand: добавить обработку новых команд, таких как PANIC_EVADE или UPDATE_RISK_MAP (при получении урона).
+DoD: При искусственном time.sleep(5) в core.py, бот не стоит столбом под крипером, а JS-слой самостоятельно инициирует отступление.
+🔄 ТОЧНЕЙШЕЕ ОПИСАНИЕ СВЯЗЕЙ (Data Flow)
+Чтобы вы видели, как скрипты взаимодействуют в реальном времени:
+JS → Python (Каждые 500 мс или по событию):
+farmer_core.js собирает bot_pos, health, inventory, entities, chunks → JSON.stringify → записывает в sys.stdin Python.
+Python Reflex Check (Мгновенно, < 1 мс):
+core.py читает строку → парсит JSON → вызывает reflex_check(). Если угроза → сразу формирует ответ {"action": "ATTACK"}.
+Python Thinking (Если угрозы нет):
+core.py → обновляет map_core (с LRU-проверкой) → обновляет knowledge (проверяет гипотезы) → опрашивает modules через Utility AI (с учетом Dirty Flags) → выбирает победителя → вызывает goal_system (если нужна новая цель) → формирует команду.
+Python → JS:
+core.py → JSON.dumps(command) → записывает в sys.stdout → farmer_core.js читает stdout → выполняет bot.dig(), bot.placeBlock() и т.д.
+JS → Python (Подтверждение и обучение):
+После завершения действия JS отправляет новый state. knowledge.py ловит изменение мира и запускает Верификацию гипотезы (Шаг 1.2).

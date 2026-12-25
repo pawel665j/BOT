@@ -1,0 +1,23 @@
+{
+  "CHESTS": {
+    "supply": {"x": -13, "y": 68, "z": 2},
+    "harvest": {"x": -8, "y": 68, "z": 1},
+    "compost": {"x": -15, "y": 68, "z": -9}
+  },
+  "FIELD_BOUNDS": {
+    "x_min": -18, "x_max": -11,
+    "z_min": -10, "z_max": 1,
+    "y": 67
+  },
+  "BLOCK_IDS": {
+    "FARMLAND": [60],
+    "CROPS": [59, 141, 142],
+    "SEEDS": ["wheat_seeds", "beetroot_seeds"],
+    "HOE": ["wooden_hoe", "stone_hoe", "iron_hoe", "diamond_hoe"]
+  },
+  "LOGIC": {
+    "SEEDS_KEEP_MINIMUM": 10,
+    "INTERACTION_RANGE": 3.5,
+    "DELAY_AFTER_ACTION": 0.3
+  }
+}

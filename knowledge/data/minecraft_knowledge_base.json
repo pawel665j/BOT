@@ -1,0 +1,126 @@
+{
+  "food_stats": {
+    "apple": { "nutrition": 4, "saturation": 2.4 },
+    "bread": { "nutrition": 5, "saturation": 6.0 },
+    "cooked_beef": { "nutrition": 8, "saturation": 12.8 },
+    "cooked_chicken": { "nutrition": 6, "saturation": 7.2 },
+    "cooked_porkchop": { "nutrition": 8, "saturation": 12.8 },
+    "cooked_mutton": { "nutrition": 6, "saturation": 9.6 },
+    "cooked_salmon": { "nutrition": 6, "saturation": 9.6 },
+    "golden_apple": { "nutrition": 4, "saturation": 9.6, "priority_bonus": 10 },
+    "carrot": { "nutrition": 3, "saturation": 3.6 },
+    "baked_potato": { "nutrition": 5, "saturation": 6.0 },
+    "sweet_berries": { "nutrition": 2, "saturation": 0.4 },
+    "melon_slice": { "nutrition": 2, "saturation": 1.2 },
+    "rotten_flesh": { "nutrition": 4, "saturation": 0.8, "poisonous": true },
+    "spider_eye": { "nutrition": 2, "saturation": 1.2, "poisonous": true }
+  },
+  "categories": {
+    "LOGS": [
+      "oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", 
+      "dark_oak_log", "mangrove_log", "cherry_log", "pale_oak_log",
+      "crimson_stem", "warped_stem"
+    ],
+    "PLANKS": [
+      "oak_planks", "spruce_planks", "birch_planks", "jungle_planks",
+      "acacia_planks", "dark_oak_planks", "mangrove_planks", "cherry_planks"
+    ],
+    "PLANTABLE": [
+      "wheat_seeds", "carrot", "potato", "beetroot_seeds", "melon_seeds", "pumpkin_seeds"
+    ],
+    "CROPS": {
+      "wheat": { "ripe": 7, "seeds": "wheat_seeds" },
+      "carrots": { "ripe": 7, "seeds": "carrot" },
+      "potatoes": { "ripe": 7, "seeds": "potato" },
+      "beetroots": { "ripe": 3, "seeds": "beetroot_seeds" }
+    },
+    "ORES": [
+      "coal_ore", "iron_ore", "copper_ore", "gold_ore", "redstone_ore", 
+      "lapis_ore", "diamond_ore", "emerald_ore", "deepslate_coal_ore",
+      "deepslate_iron_ore", "deepslate_diamond_ore"
+    ],
+    "WEAPONS": [
+      "wooden_sword", "stone_sword", "iron_sword", "golden_sword", "diamond_sword", "netherite_sword",
+      "wooden_axe", "stone_axe", "iron_axe", "golden_axe", "diamond_axe", "netherite_axe"
+    ]
+  },
+  "tools": {
+    "mining": {
+      "wooden_pickaxe": 1,
+      "stone_pickaxe": 2,
+      "iron_pickaxe": 3,
+      "golden_pickaxe": 1,
+      "diamond_pickaxe": 4,
+      "netherite_pickaxe": 5
+    },
+    "woodcutting": {
+      "wooden_axe": 1,
+      "stone_axe": 2,
+      "iron_axe": 3,
+      "golden_axe": 1,
+      "diamond_axe": 4,
+      "netherite_axe": 5
+    },
+    "digging": {
+      "wooden_shovel": 1,
+      "stone_shovel": 2,
+      "iron_shovel": 3,
+      "golden_shovel": 1,
+      "diamond_shovel": 4,
+      "netherite_shovel": 5
+    }
+  },
+  "entity_roles": {
+    "hostile": [
+      "zombie", "skeleton", "creeper", "spider", "enderman", "witch", "husk", "stray", "drowned"
+    ],
+    "passive": [
+      "pig", "cow", "sheep", "chicken", "rabbit", "horse", "donkey", "mule"
+    ],
+    "neutral": [
+      "bee", "iron_golem", "wolf"
+    ]
+  },
+  "tier_goals": {
+    "0": "stone_pickaxe",
+    "1": "iron_pickaxe",
+    "2": "diamond_pickaxe"
+  },
+  "recipes": {
+    "shapeless": {
+      "oak_planks": {"output": 4, "ingredients": {"oak_log": 1}},
+      "spruce_planks": {"output": 4, "ingredients": {"spruce_log": 1}},
+      "birch_planks": {"output": 4, "ingredients": {"birch_log": 1}},
+      "jungle_planks": {"output": 4, "ingredients": {"jungle_log": 1}},
+      "acacia_planks": {"output": 4, "ingredients": {"acacia_log": 1}},
+      "dark_oak_planks": {"output": 4, "ingredients": {"dark_oak_log": 1}},
+      "mangrove_planks": {"output": 4, "ingredients": {"mangrove_log": 1}},
+      "cherry_planks": {"output": 4, "ingredients": {"cherry_log": 1}},
+      "stick": {"output": 4, "ingredients": {"oak_planks": 2}},
+      "crafting_table": {"output": 1, "ingredients": {"oak_planks": 4}},
+      "wooden_sword": {"output": 1, "ingredients": {"oak_planks": 2, "stick": 1}},
+      "wooden_pickaxe": {"output": 1, "ingredients": {"oak_planks": 3, "stick": 2}},
+      "wooden_axe": {"output": 1, "ingredients": {"oak_planks": 3, "stick": 2}},
+      "wooden_shovel": {"output": 1, "ingredients": {"oak_planks": 1, "stick": 1}},
+      "wooden_hoe": {"output": 1, "ingredients": {"oak_planks": 2, "stick": 2}},
+      "torch": {"output": 4, "ingredients": {"coal": 1, "stick": 1}}
+    },
+    "shaped": {
+      "furnace": {"output": 1, "pattern": [["cobblestone","cobblestone","cobblestone"],["cobblestone",null,"cobblestone"],["cobblestone","cobblestone","cobblestone"]]},
+      "chest": {"output": 1, "pattern": [["oak_planks","oak_planks","oak_planks"],["oak_planks",null,"oak_planks"],["oak_planks","oak_planks","oak_planks"]]}
+    },
+    "requires_table": ["wooden_sword", "wooden_pickaxe", "wooden_axe", "wooden_shovel", "wooden_hoe", "furnace", "chest"]
+  },
+  "craft_priority": {
+    "crafting_table": 100,
+    "wooden_pickaxe": 90,
+    "wooden_sword": 80,
+    "wooden_axe": 70,
+    "torch": 60,
+    "stick": 50,
+    "furnace": 40,
+    "chest": 30,
+    "wooden_shovel": 20,
+    "wooden_hoe": 10
+  }
+}

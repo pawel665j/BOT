@@ -1,0 +1,251 @@
+# --- Сундук 1: 138 104 -257 (Слоты 0-24) ---
+/setblock 138 104 -257 chest
+/item replace block 138 104 -257 container.0 with netherite_pickaxe[custom_name='{"text":"⛏️ Копатель Незера"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.1 with netherite_pickaxe[custom_name='{"text":"⛏️ Шёлковый Шахтёр"}',enchantments={levels:{efficiency:5,silk_touch:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.2 with netherite_axe[custom_name='{"text":"🪓 Лесной Царь"}',enchantments={levels:{efficiency:5,sharpness:4,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.3 with netherite_axe[custom_name='{"text":"🪓 Дровосек-разрушитель"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1,smite:4}}]
+/item replace block 138 104 -257 container.4 with netherite_shovel[custom_name='{"text":"🪚 Лопата Землекопа"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.5 with netherite_shovel[custom_name='{"text":"🪚 Снежный Уборщик"}',enchantments={levels:{efficiency:5,silk_touch:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.6 with netherite_hoe[custom_name='{"text":"🌾 Фермер-ускоритель"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.7 with netherite_hoe[custom_name='{"text":"🌾 Урожайный Серп"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.8 with diamond_pickaxe[custom_name='{"text":"⛏️ Алмазный Старатель"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.9 with diamond_axe[custom_name='{"text":"🪓 Алмазный Вихрь"}',enchantments={levels:{efficiency:5,sharpness:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.10 with netherite_sword[custom_name='{"text":"🗡️ Клинок Ада"}',enchantments={levels:{sharpness:5,fire_aspect:2,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -257 container.11 with netherite_sword[custom_name='{"text":"🗡️ Смертельный Укус"}',enchantments={levels:{sharpness:5,unbreaking:3,mending:1,looting:3,sweeping_edge:3}}]
+/item replace block 138 104 -257 container.12 with netherite_sword[custom_name='{"text":"🗡️ Карающий Свет"}',enchantments={levels:{smite:5,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -257 container.13 with netherite_sword[custom_name='{"text":"🗡️ Убийца Членистоногих"}',enchantments={levels:{bane_of_arthropods:5,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -257 container.14 with diamond_sword[custom_name='{"text":"⚔️ Огненный Подарок"}',enchantments={levels:{fire_aspect:2,sharpness:5,sweeping_edge:3,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -257 container.15 with diamond_sword[custom_name='{"text":"⚔️ Ледяной Шепот"}',enchantments={levels:{sharpness:5,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -257 container.16 with iron_sword[custom_name='{"text":"⚔️ Железный Страж"}',enchantments={levels:{sharpness:4,unbreaking:3,mending:1,looting:2}}]
+/item replace block 138 104 -257 container.17 with golden_sword[custom_name='{"text":"⚔️ Золотой Искра"}',enchantments={levels:{fire_aspect:2,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.18 with mace[custom_name='{"text":"🔨 Булава Грома"}',enchantments={levels:{density:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.19 with mace[custom_name='{"text":"🔨 Дробящая Ярость"}',enchantments={levels:{density:5,breach:4,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.20 with bow[custom_name='{"text":"🏹 Дальнобойный Орёл"}',enchantments={levels:{power:5,punch:2,flame:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -257 container.21 with bow[custom_name='{"text":"🏹 Снайперский Шёпот"}',enchantments={levels:{power:5,unbreaking:3,mending:1,infinity:1}}]
+/item replace block 138 104 -257 container.22 with bow[custom_name='{"text":"🏹 Скоростная Молния"}',enchantments={levels:{power:4,punch:2,flame:1,unbreaking:3}}]
+/item replace block 138 104 -257 container.23 with crossbow[custom_name='{"text":"🎯 Быстрая Смерть"}',enchantments={levels:{quick_charge:3,unbreaking:3,mending:1,multishot:1}}]
+/item replace block 138 104 -257 container.24 with crossbow[custom_name='{"text":"🎯 Огненный Шквал"}',enchantments={levels:{quick_charge:3,unbreaking:3,mending:1,piercing:4}}]
+
+# --- Сундук 2: 138 104 -256 (Слоты 0-24) ---
+/setblock 138 104 -256 chest
+/item replace block 138 104 -256 container.0 with crossbow[custom_name='{"text":"🎯 Тройной Удар"}',enchantments={levels:{quick_charge:3,multishot:1,unbreaking:3}}]
+/item replace block 138 104 -256 container.1 with bow[custom_name='{"text":"🏹 Тёмный Луч"}',enchantments={levels:{power:5,punch:2,flame:1,unbreaking:3}}]
+/item replace block 138 104 -256 container.2 with bow[custom_name='{"text":"🏹 Ветряной Стрелок"}',enchantments={levels:{power:4,unbreaking:3,mending:1,infinity:1}}]
+/item replace block 138 104 -256 container.3 with netherite_helmet[custom_name='{"text":"🪖 Шлем Бессмертного"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,respiration:3}},trim={material:"minecraft:netherite",pattern:"minecraft:snout"}]
+/item replace block 138 104 -256 container.4 with netherite_helmet[custom_name='{"text":"🪖 Шлем Подводника"}',enchantments={levels:{protection:4,respiration:3,aqua_affinity:1,unbreaking:3,mending:1}},trim={material:"minecraft:prismarine",pattern:"minecraft:tide"}]
+/item replace block 138 104 -256 container.5 with diamond_helmet[custom_name='{"text":"🪖 Алмазный Череп"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,respiration:3}},trim={material:"minecraft:gold",pattern:"minecraft:eye"}]
+/item replace block 138 104 -256 container.6 with diamond_helmet[custom_name='{"text":"🪖 Шлем Ветра"}',enchantments={levels:{protection:3,unbreaking:3,mending:1}},trim={material:"minecraft:iron",pattern:"minecraft:rib"}]
+/item replace block 138 104 -256 container.7 with iron_helmet[custom_name='{"text":"🪖 Железный Страж"}',enchantments={levels:{protection:3,unbreaking:2}},trim={material:"minecraft:redstone",pattern:"minecraft:coast"}]
+/item replace block 138 104 -256 container.8 with golden_helmet[custom_name='{"text":"🪖 Золотая Корона"}',enchantments={levels:{protection:2,unbreaking:3}},trim={material:"minecraft:emerald",pattern:"minecraft:raiser"}]
+/item replace block 138 104 -256 container.9 with netherite_leggings[custom_name='{"text":"🏃 Ноги Скорости"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,swift_sneak:3}},trim={material:"minecraft:netherite",pattern:"minecraft:snout"}]
+/item replace block 138 104 -256 container.10 with netherite_leggings[custom_name='{"text":"🏃 Походные Штаны"}',enchantments={levels:{protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:lapis",pattern:"minecraft:silence"}]
+/item replace block 138 104 -256 container.11 with diamond_leggings[custom_name='{"text":"🏃 Алмазные Ноги"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,swift_sneak:2}},trim={material:"minecraft:gold",pattern:"minecraft:wayfinder"}]
+/item replace block 138 104 -256 container.12 with diamond_leggings[custom_name='{"text":"🏃 Поножи Охотника"}',enchantments={levels:{protection:3,unbreaking:3,mending:1}},trim={material:"minecraft:iron",pattern:"minecraft:rib"}]
+/item replace block 138 104 -256 container.13 with iron_leggings[custom_name='{"text":"🏃 Железные Поножи"}',enchantments={levels:{protection:3,unbreaking:2}},trim={material:"minecraft:redstone",pattern:"minecraft:coast"}]
+/item replace block 138 104 -256 container.14 with golden_leggings[custom_name='{"text":"🏃 Золотые Поножи"}',enchantments={levels:{protection:2,unbreaking:3}},trim={material:"minecraft:emerald",pattern:"minecraft:raiser"}]
+/item replace block 138 104 -256 container.15 with netherite_boots[custom_name='{"text":"👢 Сапоги Бога"}',enchantments={levels:{protection:4,feather_falling:4,depth_strider:3,unbreaking:3,mending:1,soul_speed:3}},trim={material:"minecraft:netherite",pattern:"minecraft:sentry"}]
+/item replace block 138 104 -256 container.16 with netherite_boots[custom_name='{"text":"👢 Сапоги Снежного Барса"}',enchantments={levels:{protection:4,feather_falling:4,depth_strider:3,unbreaking:3,mending:1}},trim={material:"minecraft:lapis",pattern:"minecraft:tide"}]
+/item replace block 138 104 -256 container.17 with diamond_boots[custom_name='{"text":"👢 Алмазные Скороходы"}',enchantments={levels:{protection:4,feather_falling:4,depth_strider:3,unbreaking:3,mending:1}},trim={material:"minecraft:gold",pattern:"minecraft:eye"}]
+/item replace block 138 104 -256 container.18 with diamond_boots[custom_name='{"text":"👢 Ботинки Паука"}',enchantments={levels:{protection:3,feather_falling:4,unbreaking:3,mending:1}},trim={material:"minecraft:iron",pattern:"minecraft:rib"}]
+/item replace block 138 104 -256 container.19 with iron_boots[custom_name='{"text":"👢 Железные Сапоги"}',enchantments={levels:{protection:3,feather_falling:3,unbreaking:2}},trim={material:"minecraft:redstone",pattern:"minecraft:coast"}]
+/item replace block 138 104 -256 container.20 with golden_boots[custom_name='{"text":"👢 Золотые Тапки"}',enchantments={levels:{protection:2,feather_falling:2,unbreaking:3}},trim={material:"minecraft:emerald",pattern:"minecraft:spire"}]
+/item replace block 138 104 -256 container.21 with shield[custom_name='{"text":"🛡️ Щит Нерушимый"}',enchantments={levels:{unbreaking:3,mending:1,thorns:3}}]
+/item replace block 138 104 -256 container.22 with shield[custom_name='{"text":"🛡️ Бастион Пламени"}',enchantments={levels:{unbreaking:3,mending:1}}]
+/item replace block 138 104 -256 container.23 with netherite_pickaxe[custom_name='{"text":"⛏️ Яростный Копатель"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -256 container.24 with netherite_axe[custom_name='{"text":"🪓 Громовой Топор"}',enchantments={levels:{efficiency:5,sharpness:4,unbreaking:3,mending:1}}]
+
+# --- Сундук 3: 138 104 -255 (Слоты 0-24) ---
+/setblock 138 104 -255 chest
+/item replace block 138 104 -255 container.0 with netherite_shovel[custom_name='{"text":"🪚 Бульдозер"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -255 container.1 with netherite_sword[custom_name='{"text":"🗡️ Клинок Хаоса"}',enchantments={levels:{sharpness:5,fire_aspect:2,unbreaking:3,mending:1,looting:3,sweeping_edge:3}}]
+/item replace block 138 104 -255 container.2 with netherite_sword[custom_name='{"text":"🗡️ Меч Палача"}',enchantments={levels:{sharpness:5,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -255 container.3 with diamond_pickaxe[custom_name='{"text":"⛏️ Алмазный Ускоритель"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3}}]
+/item replace block 138 104 -255 container.4 with diamond_axe[custom_name='{"text":"🪓 Алмазный Леший"}',enchantments={levels:{efficiency:5,sharpness:3,unbreaking:3}}]
+/item replace block 138 104 -255 container.5 with diamond_shovel[custom_name='{"text":"🪚 Алмазная Лопата"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3}}]
+/item replace block 138 104 -255 container.6 with bow[custom_name='{"text":"🏹 Лук Охотника"}',enchantments={levels:{power:4,punch:2,flame:1,unbreaking:3}}]
+/item replace block 138 104 -255 container.7 with crossbow[custom_name='{"text":"🎯 Арбалет Мстителя"}',enchantments={levels:{quick_charge:3,unbreaking:3,piercing:4}}]
+/item replace block 138 104 -255 container.8 with netherite_helmet[custom_name='{"text":"🪖 Шлем Незер-Владыки"}',enchantments={levels:{protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:gold",pattern:"minecraft:snout"}]
+/item replace block 138 104 -255 container.9 with netherite_chestplate[custom_name='{"text":"👤 Кираса Короля"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,thorns:3}},trim={material:"minecraft:gold",pattern:"minecraft:rib"}]
+/item replace block 138 104 -255 container.10 with netherite_leggings[custom_name='{"text":"🏃 Поножи Война"}',enchantments={levels:{protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:gold",pattern:"minecraft:eye"}]
+/item replace block 138 104 -255 container.11 with netherite_boots[custom_name='{"text":"👢 Сапоги Ветра"}',enchantments={levels:{protection:4,feather_falling:4,depth_strider:3,unbreaking:3,mending:1,soul_speed:3}},trim={material:"minecraft:gold",pattern:"minecraft:tide"}]
+/item replace block 138 104 -255 container.12 with diamond_helmet[custom_name='{"text":"🪖 Шлем Дракона"}',enchantments={levels:{protection:4,respiration:3,aqua_affinity:1,unbreaking:3}},trim={material:"minecraft:netherite",pattern:"minecraft:silence"}]
+/item replace block 138 104 -255 container.13 with diamond_chestplate[custom_name='{"text":"👤 Нагрудник Стойкости"}',enchantments={levels:{protection:4,unbreaking:3,thorns:2}},trim={material:"minecraft:netherite",pattern:"minecraft:wayfinder"}]
+/item replace block 138 104 -255 container.14 with diamond_leggings[custom_name='{"text":"🏃 Поножи Теней"}',enchantments={levels:{protection:3,unbreaking:3,swift_sneak:3}},trim={material:"minecraft:netherite",pattern:"minecraft:coast"}]
+/item replace block 138 104 -255 container.15 with diamond_boots[custom_name='{"text":"👢 Сапоги Скорохода"}',enchantments={levels:{protection:3,feather_falling:4,depth_strider:3,unbreaking:3}},trim={material:"minecraft:netherite",pattern:"minecraft:dune"}]
+/item replace block 138 104 -255 container.16 with golden_carrot[custom_name='{"text":"🥕 Золотая Морковь","color":"gold"}',count=64]
+/item replace block 138 104 -255 container.17 with golden_apple[custom_name='{"text":"🍎 Золотое Яблоко"}']
+/item replace block 138 104 -255 container.18 with enchanted_golden_apple[custom_name='{"text":"🍎 Зачарованное Яблоко"}']
+/item replace block 138 104 -255 container.19 with cooked_beef[custom_name='{"text":"🥩 Стейк Геракла"}',count=64]
+/item replace block 138 104 -255 container.20 with suspicious_stew[custom_name='{"text":"🍲 Суп Сытости"}']
+/item replace block 138 104 -255 container.21 with cake[custom_name='{"text":"🎂 Торт Счастья"}']
+/item replace block 138 104 -255 container.22 with milk_bucket[custom_name='{"text":"🥛 Целебное Молоко"}']
+/item replace block 138 104 -255 container.23 with enchanted_book[custom_name='{"text":"📖 Гримуар Огня"}',enchantments={levels:{fire_aspect:2,flame:1}}]
+/item replace block 138 104 -255 container.24 with enchanted_book[custom_name='{"text":"📖 Книга Защиты"}',enchantments={levels:{protection:4,unbreaking:3,mending:1}}]
+
+# --- Сундук 4: 138 104 -254 (Слоты 0-24) ---
+/setblock 138 104 -254 chest
+/item replace block 138 104 -254 container.0 with enchanted_book[custom_name='{"text":"📖 Том Удачи"}',enchantments={levels:{fortune:3,looting:3,luck_of_the_sea:3}}]
+/item replace block 138 104 -254 container.1 with enchanted_book[custom_name='{"text":"📖 Свиток Скорости"}',enchantments={levels:{efficiency:5,quick_charge:3,depth_strider:3}}]
+/item replace block 138 104 -254 container.2 with book[custom_name='{"text":"📕 Пустая Книга"}']
+/item replace block 138 104 -254 container.3 with trident[custom_name='{"text":"⚡ Трезубец Бури"}',enchantments={levels:{impaling:5,loyalty:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.4 with trident[custom_name='{"text":"⚡ Трезубец Грома"}',enchantments={levels:{impaling:4,channeling:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.5 with netherite_pickaxe[custom_name='{"text":"⛏️ Шахтёр Судьбы"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.6 with netherite_axe[custom_name='{"text":"🪓 Топор Ярости"}',enchantments={levels:{efficiency:5,sharpness:4,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.7 with netherite_sword[custom_name='{"text":"🗡️ Меч Легенды"}',enchantments={levels:{sharpness:5,fire_aspect:2,unbreaking:3,mending:1,looting:3,sweeping_edge:3}}]
+/item replace block 138 104 -254 container.8 with netherite_helmet[custom_name='{"text":"🪖 Корона Ада"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,respiration:3}},trim={material:"minecraft:netherite",pattern:"minecraft:snout"}]
+/item replace block 138 104 -254 container.9 with netherite_chestplate[custom_name='{"text":"👤 Панцирь Дракона"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,thorns:3}},trim={material:"minecraft:netherite",pattern:"minecraft:rib"}]
+/item replace block 138 104 -254 container.10 with netherite_leggings[custom_name='{"text":"🏃 Ноги Воина"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,swift_sneak:3}},trim={material:"minecraft:netherite",pattern:"minecraft:eye"}]
+/item replace block 138 104 -254 container.11 with netherite_boots[custom_name='{"text":"👢 Сапоги Судьбы"}',enchantments={levels:{protection:4,feather_falling:4,depth_strider:3,unbreaking:3,mending:1,soul_speed:3}},trim={material:"minecraft:netherite",pattern:"minecraft:tide"}]
+/item replace block 138 104 -254 container.12 with bow[custom_name='{"text":"🏹 Лук Аполлона"}',enchantments={levels:{power:5,punch:2,flame:1,unbreaking:3,mending:1,infinity:1}}]
+/item replace block 138 104 -254 container.13 with crossbow[custom_name='{"text":"🎯 Арбалет Смерти"}',enchantments={levels:{quick_charge:3,unbreaking:3,mending:1,multishot:1,piercing:4}}]
+/item replace block 138 104 -254 container.14 with trident[custom_name='{"text":"⚡ Трезубец Нептуна"}',enchantments={levels:{impaling:5,loyalty:3,unbreaking:3,mending:1,channeling:1}}]
+/item replace block 138 104 -254 container.15 with totem_of_undying[custom_name='{"text":"✨ Искра Бессмертия"}']
+/item replace block 138 104 -254 container.16 with elytra[custom_name='{"text":"🦅 Крылья Свободы"}',enchantments={levels:{unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.17 with shield[custom_name='{"text":"🛡️ Щит Непробиваемый"}',enchantments={levels:{unbreaking:3,mending:1,thorns:3}}]
+/item replace block 138 104 -254 container.18 with diamond_sword[custom_name='{"text":"⚔️ Меч Героя"}',enchantments={levels:{sharpness:5,looting:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.19 with diamond_axe[custom_name='{"text":"🪓 Топор Мясника"}',enchantments={levels:{efficiency:4,sharpness:4,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.20 with diamond_pickaxe[custom_name='{"text":"⛏️ Кирка Шахтёра"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.21 with diamond_shovel[custom_name='{"text":"🪚 Лопата Земли"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.22 with diamond_hoe[custom_name='{"text":"🌾 Мотыга Садовода"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.23 with fishing_rod[custom_name='{"text":"🎣 Удочка Удачи"}',enchantments={levels:{luck_of_the_sea:3,lure:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -254 container.24 with shears[custom_name='{"text":"✂️ Стригун"}',enchantments={levels:{unbreaking:3,mending:1}}]
+
+# --- Сундук 5: 138 104 -253 (Слоты 0-24) ---
+/setblock 138 104 -253 chest
+/item replace block 138 104 -253 container.0 with flint_and_steel[custom_name='{"text":"🔥 Огниво"}']
+/item replace block 138 104 -253 container.1 with bow[custom_name='{"text":"Bow of Celestial Winds"}',enchantments={levels:{infinity:1,unbreaking:3,mending:1,power:4,punch:1}}]
+/item replace block 138 104 -253 container.2 with diamond_sword[custom_name='{"text":"Emberbane"}',enchantments={levels:{sharpness:5,fire_aspect:2,looting:3,unbreaking:3,mending:1,sweeping:3}}]
+/item replace block 138 104 -253 container.3 with diamond_pickaxe[custom_name='{"text":"World Render"}',enchantments={levels:{efficiency:5,fortune:3,silk_touch:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -253 container.4 with diamond_axe[custom_name='{"text":"Bark Eater"}',enchantments={levels:{efficiency:5,sharpness:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -253 container.5 with diamond_shovel[custom_name='{"text":"Gravitator"}',enchantments={levels:{efficiency:5,silk_touch:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -253 container.6 with diamond_hoe[custom_name='{"text":"Gardener''s Dream"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -253 container.7 with fishing_rod[custom_name='{"text":"Abyssal Tether"}',enchantments={levels:{unbreaking:3,luck_of_the_sea:3,lure:3,mending:1}}]
+/item replace block 138 104 -253 container.8 with shears[custom_name='{"text":"Void Shear"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -253 container.9 with shield[custom_name='{"text":"Deflector Prime"}',enchantments={levels:{unbreaking:3,mending:1,thorns:3,projectile_protection:4}},HideFlags=2]
+/item replace block 138 104 -253 container.10 with diamond_helmet[custom_name='{"text":"Helm of the Void Walker"}',enchantments={levels:{protection:4,respiration:3,aqua_affinity:1,unbreaking:3,mending:1}},trim={material:"minecraft:emerald",pattern:"minecraft:silence"}]
+/item replace block 138 104 -253 container.11 with diamond_chestplate[custom_name='{"text":"Plate of Endless Echoes"}',enchantments={levels:{protection:4,blast_protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:redstone",pattern:"minecraft:host"}]
+/item replace block 138 104 -253 container.12 with diamond_leggings[custom_name='{"text":"Legs of the Forgotten Titan"}',enchantments={levels:{protection:4,fire_protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:lapis",pattern:"minecraft:raiser"}]
+/item replace block 138 104 -253 container.13 with diamond_boots[custom_name='{"text":"Boots of Silent Steps"}',enchantments={levels:{protection:4,feather_falling:4,soul_speed:3,unbreaking:3,mending:1}},trim={material:"minecraft:copper",pattern:"minecraft:coast"}]
+/item replace block 138 104 -253 container.14 with bow[custom_name='{"text":"Soulstring Bow"}',enchantments={levels:{infinity:1,unbreaking:4,mending:1,power:5}}]
+/item replace block 138 104 -253 container.15 with diamond_sword[custom_name='{"text":"Frostreaver"}',enchantments={levels:{sharpness:4,smite:5,bane_of_arthropods:5,unbreaking:4,mending:1,knockback:2}}]
+/item replace block 138 104 -253 container.16 with diamond_pickaxe[custom_name='{"text":"Tunnel Vision"}',enchantments={levels:{efficiency:5,fortune:2,unbreaking:4,mending:1}}]
+/item replace block 138 104 -253 container.17 with diamond_axe[custom_name='{"text":"Flesh Render"}',enchantments={levels:{efficiency:5,sharpness:4,unbreaking:4,mending:1}}]
+/item replace block 138 104 -253 container.18 with diamond_shovel[custom_name='{"text":"Mudskipper"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:4,mending:1}}]
+/item replace block 138 104 -253 container.19 with diamond_hoe[custom_name='{"text":"Bloom Bringer"}',enchantments={levels:{efficiency:5,unbreaking:4,mending:1,fortune:2}}]
+/item replace block 138 104 -253 container.20 with fishing_rod[custom_name='{"text":"Rod of Leeching"}',enchantments={levels:{unbreaking:4,luck_of_the_sea:2,lure:1,mending:1}}]
+/item replace block 138 104 -253 container.21 with shears[custom_name='{"text":"Shear of Snipping"}',enchantments={levels:{efficiency:5,unbreaking:4,mending:1}}]
+/item replace block 138 104 -253 container.22 with shield[custom_name='{"text":"Phalanx Wall"}',enchantments={levels:{unbreaking:4,mending:1,thorns:2}},HideFlags=2]
+/item replace block 138 104 -253 container.23 with diamond_helmet[custom_name='{"text":"Mind Cage"}',enchantments={levels:{protection:4,respiration:1,unbreaking:4,mending:1}},trim={material:"minecraft:amethyst",pattern:"minecraft:wild"}]
+/item replace block 138 104 -253 container.24 with diamond_chestplate[custom_name='{"text":"Chestplate of Burden"}',enchantments={levels:{protection:4,projectile_protection:4,unbreaking:4,mending:1}},trim={material:"minecraft:iron",pattern:"minecraft:dune"}]
+
+# --- Сундук 6: 138 104 -252 (Слоты 0-24) ---
+/setblock 138 104 -252 chest
+/item replace block 138 104 -252 container.0 with diamond_leggings[custom_name='{"text":"Terra Legs"}',enchantments={levels:{protection:4,unbreaking:4,mending:1,feather_falling:2}},trim={material:"minecraft:gold",pattern:"minecraft:tide"}]
+/item replace block 138 104 -252 container.1 with diamond_boots[custom_name='{"text":"Boots of the Hermit"}',enchantments={levels:{protection:4,feather_falling:4,soul_speed:3,unbreaking:4,mending:1}},trim={material:"minecraft:diamond",pattern:"minecraft:spire"}]
+/item replace block 138 104 -252 container.2 with bow[custom_name='{"text":"Bow of the Last Stand"}',enchantments={levels:{infinity:1,unbreaking:3,mending:1,power:3,punch:2,flame:1}}]
+/item replace block 138 104 -252 container.3 with diamond_sword[custom_name='{"text":"Dragon''s Bane"}',enchantments={levels:{sharpness:5,unbreaking:3,mending:1,looting:2,knockback:1}}]
+/item replace block 138 104 -252 container.4 with diamond_pickaxe[custom_name='{"text":"Gem Seeker"}',enchantments={levels:{efficiency:4,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.5 with diamond_axe[custom_name='{"text":"Chopper"}',enchantments={levels:{efficiency:4,mending:1,sharpness:4,unbreaking:3}}]
+/item replace block 138 104 -252 container.6 with diamond_shovel[custom_name='{"text":"Path Maker"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.7 with diamond_hoe[custom_name='{"text":"Fertilizer"}',enchantments={levels:{efficiency:3,unbreaking:3,mending:1,fortune:2}}]
+/item replace block 138 104 -252 container.8 with fishing_rod[custom_name='{"text":"Junk Fisher"}',enchantments={levels:{unbreaking:3,lure:3,mending:1}}]
+/item replace block 138 104 -252 container.9 with shears[custom_name='{"text":"Grass Trimmer"}',enchantments={levels:{efficiency:4,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.10 with shield[custom_name='{"text":"Mirror Shield"}',enchantments={levels:{unbreaking:3,mending:1,projectile_protection:4}},HideFlags=2]
+/item replace block 138 104 -252 container.11 with diamond_helmet[custom_name='{"text":"Miner''s Lamp"}',enchantments={levels:{protection:3,unbreaking:3,mending:1,respiration:1}},trim={material:"minecraft:iron",pattern:"minecraft:raiser"}]
+/item replace block 138 104 -252 container.12 with diamond_chestplate[custom_name='{"text":"Turtle Shell"}',enchantments={levels:{blast_protection:4,fire_protection:4,projectile_protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:diamond",pattern:"minecraft:wild"}]
+/item replace block 138 104 -252 container.13 with diamond_leggings[custom_name='{"text":"Scout Legs"}',enchantments={levels:{protection:3,unbreaking:3,mending:1,feather_falling:2}},trim={material:"minecraft:lapis",pattern:"minecraft:spire"}]
+/item replace block 138 104 -252 container.14 with diamond_boots[custom_name='{"text":"Swift Strider"}',enchantments={levels:{protection:4,unbreaking:3,mending:1,feather_falling:4,soul_speed:3}},trim={material:"minecraft:gold",pattern:"minecraft:dune"}]
+/item replace block 138 104 -252 container.15 with bow[custom_name='{"text":"Cosmic Yo-Yo"}',enchantments={levels:{infinity:1,unbreaking:3,mending:1,power:4,punch:1,flame:1}}]
+/item replace block 138 104 -252 container.16 with netherite_sword[custom_name='{"text":"Sword of Infinite Laughter"}',enchantments={levels:{sharpness:5,fire_aspect:2,looting:3,unbreaking:3,mending:1,sweeping:3}}]
+/item replace block 138 104 -252 container.17 with netherite_pickaxe[custom_name='{"text":"The Tickler (Diamond Edition)"}',enchantments={levels:{efficiency:5,fortune:3,silk_touch:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.18 with netherite_axe[custom_name='{"text":"Hugs & Smuggles"}',enchantments={levels:{efficiency:5,sharpness:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.19 with netherite_shovel[custom_name='{"text":"Dirt Dislocator 3000"}',enchantments={levels:{efficiency:5,silk_touch:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.20 with netherite_hoe[custom_name='{"text":"The Planter''s Best Friend"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.21 with fishing_rod[custom_name='{"text":"The Fishinator 9000"}',enchantments={levels:{unbreaking:3,luck_of_the_sea:3,lure:3,mending:1}}]
+/item replace block 138 104 -252 container.22 with shears[custom_name='{"text":"The Snip Snapper"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -252 container.23 with shield[custom_name='{"text":"The Unbreakable Giggle"}',enchantments={levels:{unbreaking:3,mending:1,thorns:3,projectile_protection:4}},HideFlags=2]
+/item replace block 138 104 -252 container.24 with netherite_helmet[custom_name='{"text":"Helmet of Endless Jokes"}',enchantments={levels:{protection:4,respiration:3,aqua_affinity:1,unbreaking:3,mending:1}},trim={material:"minecraft:emerald",pattern:"minecraft:silence"}]
+
+# --- Сундук 7: 138 104 -251 (Слоты 0-24) ---
+/setblock 138 104 -251 chest
+/item replace block 138 104 -251 container.0 with netherite_chestplate[custom_name='{"text":"Chestplate of Comedic Timing"}',enchantments={levels:{protection:4,blast_protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:redstone",pattern:"minecraft:host"}]
+/item replace block 138 104 -251 container.1 with netherite_leggings[custom_name='{"text":"Legs of the Prankster"}',enchantments={levels:{protection:4,fire_protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:lapis",pattern:"minecraft:raiser"}]
+/item replace block 138 104 -251 container.2 with netherite_boots[custom_name='{"text":"Boots of the Tickle Monster"}',enchantments={levels:{protection:4,feather_falling:4,soul_speed:3,unbreaking:3,mending:1}},trim={material:"minecraft:copper",pattern:"minecraft:coast"}]
+/item replace block 138 104 -251 container.3 with shield[custom_name='{"text":"🛡️ Непробиваемый Блин"}',enchantments={levels:{unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.4 with fishing_rod[custom_name='{"text":"🎣 Рыбный Магнит"}',enchantments={levels:{unbreaking:3,luck_of_the_sea:3,lure:3,mending:1}}]
+/item replace block 138 104 -251 container.5 with shears[custom_name='{"text":"✂️ Стрижка Ноль"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.6 with bow[custom_name='{"text":"🏹 Огненный Пушок"}',enchantments={levels:{flame:1,punch:2,power:5,infinity:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.7 with diamond_sword[custom_name='{"text":"⚔️ Горячий Тык"}',enchantments={levels:{fire_aspect:2,sharpness:5,knockback:2,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -251 container.8 with diamond_pickaxe[custom_name='{"text":"⛏️ Удачливый Копатель"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.9 with diamond_axe[custom_name='{"text":"🪓 Лесоруб-3000"}',enchantments={levels:{efficiency:5,sharpness:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.10 with diamond_shovel[custom_name='{"text":"🪚 Песочный Экскаватор"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.11 with diamond_hoe[custom_name='{"text":"🌱 Фермерская Радость"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.12 with diamond_helmet[custom_name='{"text":"⛑️ Аквамен Отдыхает"}',enchantments={levels:{respiration:3,aqua_affinity:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.13 with diamond_chestplate[custom_name='{"text":"🎽 Колючий Арбуз"}',enchantments={levels:{protection:4,thorns:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.14 with diamond_leggings[custom_name='{"text":"👖 Непробиваемые Штаны"}',enchantments={levels:{protection:4,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.15 with diamond_boots[custom_name='{"text":"👟 Перьевые Конверсы"}',enchantments={levels:{protection:4,feather_falling:4,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.16 with shield[custom_name='{"text":"🛡️ Щит-Отбиватель"}',enchantments={levels:{unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.17 with fishing_rod[custom_name='{"text":"🎣 Удочка Афродиты"}',enchantments={levels:{unbreaking:3,luck_of_the_sea:3,lure:3,mending:1}}]
+/item replace block 138 104 -251 container.18 with shears[custom_name='{"text":"✂️ Бритва Оккама"}',enchantments={levels:{efficiency:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.19 with bow[custom_name='{"text":"🏹 Лук Возмездия"}',enchantments={levels:{flame:1,punch:2,power:5,infinity:1,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.20 with diamond_sword[custom_name='{"text":"⚔️ Горячий Подарочек"}',enchantments={levels:{fire_aspect:2,sharpness:5,sweeping_edge:3,unbreaking:3,mending:1,looting:3}}]
+/item replace block 138 104 -251 container.21 with diamond_pickaxe[custom_name='{"text":"⛏️ Алмазный Искатель"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.22 with diamond_axe[custom_name='{"text":"🪓 Топор Вальхаллы"}',enchantments={levels:{efficiency:5,sharpness:5,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.23 with diamond_shovel[custom_name='{"text":"🪚 Лопата Археолога"}',enchantments={levels:{efficiency:5,fortune:3,unbreaking:3,mending:1}}]
+/item replace block 138 104 -251 container.24 with diamond_hoe[custom_name='{"text":"🌱 Мотыга Изобилия"}',enchantments={levels:{unbreaking:3,mending:1}}]
+
+# --- Сундук 8: 138 104 -250 (25 вещей) ---
+/setblock 138 104 -250 chest
+/item replace block 138 104 -250 container.0 with diamond_helmet[custom_name='{"text":"⛑️ Шлем Ихтиандра"}',enchantments={levels:{respiration:3,aqua_affinity:1,unbreaking:3,mending:1}},trim={material:"minecraft:redstone",pattern:"minecraft:sentry"}] 1
+/item replace block 138 104 -250 container.1 with diamond_chestplate[custom_name='{"text":"🎽 Панцирь Дикобраза"}',enchantments={levels:{protection:4,thorns:2,unbreaking:3,mending:1}},trim={material:"minecraft:redstone",pattern:"minecraft:rib"}] 1
+/item replace block 138 104 -250 container.2 with diamond_leggings[custom_name='{"text":"👖 Штаны Непробиваемые"}',enchantments={levels:{protection:4,unbreaking:3,mending:1}},trim={material:"minecraft:redstone",pattern:"minecraft:spire"}] 1
+/item replace block 138 104 -250 container.3 with diamond_boots[custom_name='{"text":"👟 Ботинки Кузнечика"}',enchantments={levels:{protection:4,feather_falling:4,depth_strider:3,unbreaking:3,mending:1}},trim={material:"minecraft:redstone",pattern:"minecraft:coast"}] 1
+/item replace block 138 104 -250 container.4 with torch 64
+/item replace block 138 104 -250 container.5 with bread 64
+/item replace block 138 104 -250 container.6 with crafting_table 1
+/item replace block 138 104 -250 container.7 with furnace 1
+/item replace block 138 104 -250 container.8 with stone_pickaxe 1
+/item replace block 138 104 -250 container.9 with stone_axe 1
+/item replace block 138 104 -250 container.10 with stone_sword 1
+/item replace block 138 104 -250 container.11 with bow 1
+/item replace block 138 104 -250 container.12 with arrow 64
+/item replace block 138 104 -250 container.13 with white_wool 64
+/item replace block 138 104 -250 container.14 with cooked_beef 64
+/item replace block 138 104 -250 container.15 with golden_carrot 64
+/item replace block 138 104 -250 container.16 with oak_planks 64
+/item replace block 138 104 -250 container.17 with cobblestone 64
+/item replace block 138 104 -250 container.18 with glass 64
+/item replace block 138 104 -250 container.19 with bucket 1
+/item replace block 138 104 -250 container.20 with water_bucket 1
+/item replace block 138 104 -250 container.21 with lava_bucket 1
+/item replace block 138 104 -250 container.22 with bed 1
+/item replace block 138 104 -250 container.23 with compass 1
+/item replace block 138 104 -250 container.24 with clock 1
+
+# --- Сундук 9: 129 104 -252 (25 вещей) ---
+/setblock 129 104 -252 chest
+/item replace block 129 104 -252 container.0 with wooden_sword 1
+/item replace block 129 104 -252 container.1 with wooden_pickaxe 1
+/item replace block 129 104 -252 container.2 with wooden_axe 1
+/item replace block 129 104 -252 container.3 with wooden_shovel 1
+/item replace block 129 104 -252 container.4 with wooden_hoe 1
+/item replace block 129 104 -252 container.5 with leather_helmet 1
+/item replace block 129 104 -252 container.6 with leather_chestplate 1
+/item replace block 129 104 -252 container.7 with leather_leggings 1
+/item replace block 129 104 -252 container.8 with leather_boots 1
+/item replace block 129 104 -252 container.9 with stone_sword 1
+/item replace block 129 104 -252 container.10 with stone_pickaxe 1
+/item replace block 129 104 -252 container.11 with stone_axe 1
+/item replace block 129 104 -252 container.12 with stone_shovel 1
+/item replace block 129 104 -252 container.13 with stone_hoe 1
+/item replace block 129 104 -252 container.14 with chainmail_helmet 1
+/item replace block 129 104 -252 container.15 with chainmail_chestplate 1
+/item replace block 129 104 -252 container.16 with chainmail_leggings 1
+/item replace block 129 104 -252 container.17 with chainmail_boots 1
+/item replace block 129 104 -252 container.18 with iron_sword 1
+/item replace block 129 104 -252 container.19 with iron_pickaxe 1
+/item replace block 129 104 -252 container.20 with iron_axe 1
+/item replace block 129 104 -252 container.21 with iron_shovel 1
+/item replace block 129 104 -252 container.22 with iron_hoe 1
+/item replace block 129 104 -252 container.23 with iron_helmet 1
+/item replace block 129 104 -252 container.24 with iron_chestplate 1
