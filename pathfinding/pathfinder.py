@@ -474,6 +474,8 @@ def build_blind_route(world_map, bot_pos, target_pos, blocked=False, max_dist=8,
                 pos_key = (cx, cy, cz)
                 if pos_key in visited:
                     continue
+                if pos_key in BLOCKED_POSITIONS:   # ПУНКТ 4: не ходим в забаненные блоки
+                    continue
                 last_y = steps[-1]['y'] if steps else block_coord(sy)
                 if last_y - cy > 3:
                     continue

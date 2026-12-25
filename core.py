@@ -168,6 +168,7 @@ CHEST_ITEMS = {}
 LAST_COMMAND = None
 LAST_COMMAND_TIME = 0
 LAST_INTERRUPT = 0
+_last_map_save = 0.0
 LAST_CHEST_OPEN_TIME = 0
 RECENT_ACTIONS = {}
 
@@ -219,6 +220,7 @@ def _resolve_block_id(block_id_raw):
 	return 0
 
 def update_map(data):
+	global _last_map_save
 	chunks = data.get('chunks')
 	changed = False
 	if chunks:
@@ -231,8 +233,11 @@ def update_map(data):
 		blocks = [(b['x'], b['y'], b['z'], _resolve_block_id(b['id']), b.get('metadata', 0)) for b in chunk['blocks']]
 		if world_map.update_chunk({"cx": chunk['cx'], "cy": chunk['cy'], "cz": chunk['cz'], "blocks": blocks}):
 			changed = True
-	# Сохраняем карту с троттлингом (не чаще SAVE_INTERVAL, если не force)
-	world_map.save()
+	# ПУНКТ 4: не молотим диск каждый тик — раз в 5 секунд
+	now = time.time()
+	if now - _last_map_save >= 5.0:
+		world_map.save()
+		_last_map_save = now
 
 def update_inventory(data):
 	global INVENTORY, EQUIPPED_ITEM, WHEAT_COUNT, SEEDS_COUNT, HOE_AVAILABLE
@@ -542,10 +547,23 @@ def think(data):
 	# Обработка застревания
 	if stuck_flag or (is_stuck(pos, last_cmd_type, last_reason) and not route_in_progress):
 		CONSECUTIVE_STUCK += 1
-		key = (block_coord(pos['x']), block_coord(pos['y']), block_coord(pos['z']))
-		BLOCKED_POSITIONS_SET.add(key)
-		add_blocked_position(pos['x'], pos['y'], pos['z'])
-		blind = build_blind_route(world_map, pos, CURRENT_TARGET or SUPPLY or {'x': pos['x'], 'y': pos['y'], 'z': pos['z']}, max_dist=20)
+		# ПУНКТ 4: баним блок, который НЕ смогли дойти, а не свою позицию
+		st = data.get('stuck_target')
+		if st:
+			bkey = (block_coord(st['x']), block_coord(st['y']), block_coord(st['z']))
+		else:
+			bkey = (block_coord(pos['x']), block_coord(pos['y']), block_coord(pos['z']))
+		BLOCKED_POSITIONS_SET.add(bkey)
+		add_blocked_position(bkey[0], bkey[1], bkey[2])
+
+		# Цель побега: в trading — к DAY_POINT, а не назад к SUPPLY
+		if BOT_MODE == 'trading':
+			escape_target = (TRADING or {}).get('DAY_POINT') or CURRENT_TARGET or SUPPLY or pos
+		else:
+			escape_target = CURRENT_TARGET or SUPPLY or pos
+
+		blind = build_blind_route(world_map, pos, escape_target, blocked=False,
+								  max_dist=20, blocked_positions=BLOCKED_POSITIONS_SET)
 		if blind:
 			return {"action": "ROUTE", "steps": blind, "reason": "ESCAPE"}
 		if CONSECUTIVE_STUCK > 10:

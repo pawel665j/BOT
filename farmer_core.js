@@ -949,7 +949,11 @@ async function executeNextStep() {
         routeIndex = 0;
         isMoving = false;
         stuckTime = 0;
-        sendState({ stuck: true, route_in_progress: false }, true);
+        sendState({
+            stuck: true,
+            route_in_progress: false,
+            stuck_target: { x: step.x, y: step.y, z: step.z }
+        }, true);
         return;
     }
 
