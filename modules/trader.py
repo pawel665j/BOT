@@ -9,6 +9,7 @@ modules/trader.py — режим TRADING v2 (автономные сундуки
 import time
 import math
 from modules import shelter
+from knowledge import knowledge
 
 MAX_RESOURCES = 5
 _s = {}
@@ -211,7 +212,7 @@ def _night_flow(ctx, pos, t):
     if shelter.is_in_shelter():
         return shelter.execute(_state(ctx), ctx['world_map']) or {'action': 'WAIT', 'ms': 2000, 'reason': 'SHELTER_WAIT'}
     bed = _find_bed(ctx, pos)
-    if bed and t >= 12542:
+    if bed:
         if data.get('sleep_done') or data.get('sleeping'):
             _s['sleeping'] = True
             return {'action': 'WAIT', 'ms': 2000, 'reason': 'FELL_ASLEEP'}
@@ -227,6 +228,11 @@ def _night_flow(ctx, pos, t):
         else:
             if not ctx['is_close'](pos, bed, 2.5):
                 return ctx['go_to']({'x': bed['x'], 'y': bed['y'], 'z': bed['z']}, 'GO_TO_BED')
+            if t < 12542:
+                danger = any(knowledge.get_entity_role(e.get('name', '')) == 'hostile'
+                             and _dist(pos, e['pos']) < 6 for e in data.get('entities', []))
+                if not danger:
+                    return {'action': 'WAIT', 'ms': 2000, 'reason': 'DUSK_WAIT_NEAR_BED'}
             now = time.time()
             if now - _s['sleep_cd'] < 8:
                 return {'action': 'WAIT', 'ms': 1500, 'reason': 'SLEEP_COOLDOWN'}
