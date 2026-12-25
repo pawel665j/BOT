@@ -38,7 +38,7 @@ from modules.shelter import (
 	is_in_shelter,
 	reset_shelter
 )
-from modules.survival import get_reflex_command
+from modules.survival import get_reflex_command, execute as survival_execute
 from modules.resource import get_utility_score as resource_get_score, execute as resource_execute
 from modules.crafting import get_utility_score as crafting_get_score, execute as crafting_execute
 from modules.base import get_utility_score as base_get_score, execute as base_execute
@@ -547,13 +547,28 @@ def think(data):
 	
 	# === TRADING MODE ===
 	if BOT_MODE == 'trading':
-		return trader.tick({
-			'data': data, 'pos': pos, 'time': time_of_day,
-			'inventory': INVENTORY, 'chest_open': CHEST_OPEN, 'chest_items': CHEST_ITEMS,
-			'world_map': world_map, 'config': TRADING,
-			'go_to': go_to, 'is_close': is_close,
-			'memory': _memory, 'save_memory': save_memory,
-		})
+		state = {
+			"pos": pos, "inventory": INVENTORY, "time": time_of_day,
+			"health": data.get('health', 20), "food": data.get('food', 20),
+			"entities": data.get('entities', []), "equipped": EQUIPPED_ITEM,
+			"world_map": world_map,
+		}
+		night = 12000 <= time_of_day <= 23459
+		if not night and not is_in_shelter():
+			reflex = get_reflex_command(state)
+			if reflex:
+				return reflex
+			if data.get('health', 20) < 15 or data.get('food', 20) <= 16:
+				cmd = survival_execute(state, world_map)
+				if cmd:
+					return cmd
+			return trader.tick({
+				'data': data, 'pos': pos, 'time': time_of_day,
+				'inventory': INVENTORY, 'chest_open': CHEST_OPEN, 'chest_items': CHEST_ITEMS,
+				'world_map': world_map, 'config': TRADING,
+				'go_to': go_to, 'is_close': is_close,
+				'memory': _memory, 'save_memory': save_memory,
+			})
 
 	# === FARMING MODE ===
 	if BOT_MODE == 'farming':

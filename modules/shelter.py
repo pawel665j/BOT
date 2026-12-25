@@ -186,18 +186,14 @@ def _handle_burrow_shelter(state, world_map):
         # Ищем блок для закрытия (dirt, cobblestone, planks, и т.д.)
         block_item = _find_building_block(inventory)
         if block_item:
-            # Ставим блок над головой: ref-блок — блок под ногами (y), грань сверху (face=1)
-            ref_y = int(y)
-            _shelter_state["phase"] = "waiting"
-            return {
-                "action": "PLACE",
-                "x": int(x),
-                "y": ref_y,
-                "z": int(z),
-                "face": 1,  # Верхняя грань блока под ногами -> блок над головой
-                "item": block_item,
-                "reason": "SHELTER_COVER_TOP"
-            }
+            cover_y = int(y) + 2  # верх шахты, над головой
+            for dx, dz, face in [(1, 0, 4), (-1, 0, 5), (0, 1, 2), (0, -1, 3)]:
+                ref = world_map.get_block(int(x) + dx, cover_y, int(z) + dz)
+                if ref and ref[0] != 0:
+                    _shelter_state["phase"] = "waiting"
+                    return {"action": "PLACE", "x": int(x) + dx, "y": cover_y,
+                            "z": int(z) + dz, "face": face, "item": block_item,
+                            "reason": "SHELTER_COVER_TOP"}
         else:
             # Нет блока — просто ждём в яме (всё равно мобы не достанут)
             _shelter_state["phase"] = "waiting"

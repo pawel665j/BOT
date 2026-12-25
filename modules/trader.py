@@ -10,6 +10,7 @@ modules/trader.py — режим TRADING.
 """
 import time
 import math
+from modules import shelter
 
 MAX_RESOURCES = 5
 
@@ -40,6 +41,8 @@ def reset():
         'sleeping': False,
         'sleep_cd': 0,
         'wake_cd': 0,
+        'bed_tries': 0,
+        'bed_blacklist': set(),
         # прочее
         'last_cycle_day': -1,
         'recent_farm': {},
@@ -114,6 +117,8 @@ def _start_morning(ctx, day):
     _s['villager_id'] = None
     _s['trade_sent'] = False
     _s['deposit_target'] = None
+    _s['bed_blacklist'] = set()
+    _s['bed_tries'] = 0
     _s['state'] = 'CHEST_SCAN'
 
 
@@ -150,27 +155,52 @@ def _finish_chest(ctx, data):
     _s['scan_phase'] = None
 
 
-def _night_flow(ctx, pos):
+def _state(ctx):
+    d = ctx['data']
+    return {'pos': ctx['pos'], 'inventory': ctx['inventory'], 'time': ctx['time'],
+            'health': d.get('health', 20), 'food': d.get('food', 20),
+            'entities': d.get('entities', []), 'equipped': d.get('equipped_item'),
+            'world_map': ctx['world_map']}
+
+
+def _find_bed(ctx, pos):
+    bed = _cfg(ctx, 'BED')
+    if bed and _key(bed) not in _s['bed_blacklist']:
+        return bed
+    beds = [b for b in (ctx['data'].get('beds') or []) if _key(b) not in _s['bed_blacklist']]
+    return min(beds, key=lambda b: _dist(pos, b)) if beds else None
+
+
+def _night_flow(ctx, pos, t):
     data = ctx['data']
     if ctx['chest_open']:
         return {'action': 'CHEST_CLOSE', 'reason': 'NIGHT_CLOSE_CHEST'}
-    bed = _cfg(ctx, 'BED')
-    if not bed:
-        beds = data.get('beds') or []
-        if beds:
-            bed = min(beds, key=lambda b: _dist(pos, b))
-    if not bed:
-        return {'action': 'WAIT', 'ms': 5000, 'reason': 'NO_BED_FOUND'}
-    if data.get('sleep_done') or data.get('sleeping'):
-        _s['sleeping'] = True
-        return {'action': 'WAIT', 'ms': 2000, 'reason': 'FELL_ASLEEP'}
-    if not ctx['is_close'](pos, bed, 2.5):
-        return ctx['go_to']({'x': bed['x'], 'y': bed['y'], 'z': bed['z']}, 'GO_TO_BED')
-    now = time.time()
-    if now - _s['sleep_cd'] < 8:
-        return {'action': 'WAIT', 'ms': 1500, 'reason': 'SLEEP_COOLDOWN'}
-    _s['sleep_cd'] = now
-    return {'action': 'SLEEP', 'x': int(bed['x']), 'y': int(bed['y']), 'z': int(bed['z']), 'reason': 'NIGHT_SLEEP'}
+    if shelter.is_in_shelter():
+        return shelter.execute(_state(ctx), ctx['world_map']) or {'action': 'WAIT', 'ms': 2000, 'reason': 'SHELTER_WAIT'}
+    bed = _find_bed(ctx, pos)
+    if bed and t >= 12542:
+        if data.get('sleep_done') or data.get('sleeping'):
+            _s['sleeping'] = True
+            return {'action': 'WAIT', 'ms': 2000, 'reason': 'FELL_ASLEEP'}
+        err = data.get('sleep_error')
+        if err:
+            _s['bed_tries'] += 1
+            e = str(err).lower()
+            if _s['bed_tries'] >= 3 or 'monster' in e or 'occupied' in e:
+                _s['bed_blacklist'].add(_key(bed))
+                _s['bed_tries'] = 0
+            else:
+                return {'action': 'WAIT', 'ms': 1500, 'reason': 'SLEEP_RETRY'}
+        else:
+            if not ctx['is_close'](pos, bed, 2.5):
+                return ctx['go_to']({'x': bed['x'], 'y': bed['y'], 'z': bed['z']}, 'GO_TO_BED')
+            now = time.time()
+            if now - _s['sleep_cd'] < 8:
+                return {'action': 'WAIT', 'ms': 1500, 'reason': 'SLEEP_COOLDOWN'}
+            _s['sleep_cd'] = now
+            return {'action': 'SLEEP', 'x': int(bed['x']), 'y': int(bed['y']), 'z': int(bed['z']), 'reason': 'NIGHT_SLEEP'}
+    cmd = shelter.execute(_state(ctx), ctx['world_map'])
+    return cmd or {'action': 'WAIT', 'ms': 2000, 'reason': 'NIGHT_WAIT'}
 
 
 def _scan_tick(ctx, pos, data):
@@ -361,8 +391,13 @@ def tick(ctx):
             return {'action': 'WAIT', 'ms': 1000, 'reason': 'WAIT_WAKE'}
         return {'action': 'WAIT', 'ms': 2000, 'reason': 'SLEEPING'}
 
-    if _is_night(t):
-        return _night_flow(ctx, pos)
+    if shelter.is_in_shelter():
+        cmd = shelter.execute(_state(ctx), ctx['world_map'])
+        if cmd:
+            return cmd
+
+    if 12000 <= t <= 23459:
+        return _night_flow(ctx, pos, t)
 
     # --- утренний цикл: раз в игровые сутки, но не сразу после респавна ---
     if (t < _cfg(ctx, 'MORNING_END', 6000)
