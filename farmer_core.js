@@ -118,6 +118,7 @@ let stuckTime = 0;
 let isStuck = false;
 let currentChest = null;
 let routeInProgress = false;
+let routeGen = 0; // ПУНКТ 2: поколение маршрута — отменённый goto не влияет на новый
 let stdinBackpressure = false;
 
 // Состояние для последовательности действий
@@ -374,6 +375,7 @@ async function handlePythonCommand(cmd) {
     // REPLAN может приходить как строка "REPLAN" или как объект {action:"REPLAN"}
     if (cmd === 'REPLAN' || (cmd && typeof cmd === 'object' && cmd.action === 'REPLAN')) {
         console.log('[JS] REPLAN received, reset route and forcing state update');
+        routeGen++;
         stopMoving();
         currentRoute = [];
         routeIndex = 0;
@@ -403,16 +405,18 @@ async function handlePythonCommand(cmd) {
             isStuck = false;
             stuckTime = 0;
             routeInProgress = true;
+            routeGen++;              // новое поколение маршрута
             stopMoving();
-            // Запускаем pathfinding СРАЗУ, а не ждём setInterval
             setTimeout(() => executeNextStep(), 100);
             break;
 
         case 'WAIT':
             console.log(`[JS] Wait ${cmd.ms}ms (reason: ${cmd.reason || 'none'})`);
+            routeGen++;              // инвалидируем текущий/зависший goto
             routeInProgress = false;
-            stopMoving();
-            // setTimeout(() => sendState(), cmd.ms); // Убрано — state отправится через setInterval
+            currentRoute = [];
+            routeIndex = 0;
+            stopMoving();            // теперь реально гасит pathfinder
             break;
 
         case 'JUMP': {
@@ -863,7 +867,30 @@ function stopMoving() {
     bot.setControlState('left', false);
     bot.setControlState('right', false);
     bot.setControlState('jump', false);
+    // ПУНКТ 2: гасим сам pathfinder, иначе isMoving() залипает после WAIT/REPLAN
+    try { bot.pathfinder.setGoal(null); } catch (e) {}
+    try { bot.pathfinder.stop(); } catch (e) {}
     isMoving = false;
+}
+
+// === ПУНКТ 1: goto с таймаутом и принудительной остановкой pathfinder ===
+const STEP_TIMEOUT_MS = 8000; // базовый лимит на один шаг, мс (тюнится)
+
+function gotoWithTimeout(goal, ms) {
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            try { bot.pathfinder.setGoal(null); } catch (e) {}
+            try { bot.pathfinder.stop(); } catch (e) {}
+            reject(new Error('goto_timeout'));
+        }, ms);
+        bot.pathfinder.goto(goal).then(
+            () => { if (!settled) { settled = true; clearTimeout(timer); resolve(); } },
+            (err) => { if (!settled) { settled = true; clearTimeout(timer); reject(err); } }
+        );
+    });
 }
 
 async function executeNextStep() {
@@ -873,53 +900,55 @@ async function executeNextStep() {
         return;
     }
 
-    // Если pathfinder уже двигается — не запускаем новый
     if (bot.pathfinder.isMoving()) {
         console.log('[JS] Pathfinder already moving, skipping duplicate call');
         return;
     }
 
+    const myGen = routeGen; // фиксируем поколение текущего маршрута
     isMoving = true;
     const step = currentRoute[routeIndex++];
-    
+
     console.log(`[JS] Pathfinding to ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
-    
+
     const defaultMove = new Movements(bot);
-    // Разрешаем проходить сквозь проходимые блоки (лианы, трава, цветы)
-    const passableBlocks = ['vine', 'short_grass', 'tall_grass', 'fern', 'large_fern', 
+    const passableBlocks = ['vine', 'short_grass', 'tall_grass', 'fern', 'large_fern',
                             'dead_bush', 'seagrass', 'tall_seagrass', 'kelp', 'kelp_plant'];
     for (const blockName of passableBlocks) {
         const id = bot.registry.blocksByName[blockName]?.id;
         if (id) defaultMove.blocksCantBreak.delete(id);
     }
-    // Увеличиваем дальность поиска пути для джунглей
     defaultMove.maxDropDown = 2;
     defaultMove.allow1by1towers = false;
     bot.pathfinder.setMovements(defaultMove);
-    
+
+    const stepDist = bot.entity.position.distanceTo(new Vec3(step.x, step.y, step.z));
+    const stepTimeout = Math.min(15000, STEP_TIMEOUT_MS + Math.ceil(stepDist) * 1000);
+
     try {
-        await bot.pathfinder.goto(new goals.GoalNear(step.x, step.y, step.z, 1));
+        await gotoWithTimeout(new goals.GoalNear(step.x, step.y, step.z, 1), stepTimeout);
+        if (myGen !== routeGen) return; // маршрут отменён/заменён — молча выходим
         console.log(`[JS] Arrived at ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
         if (routeIndex >= currentRoute.length) {
             sendState({}, true);
         }
     } catch (err) {
+        if (myGen !== routeGen) { isMoving = false; return; } // это отмена, а не stuck
         console.log(`[JS] Pathfinding failed: ${err.message}`);
-        // НЕ вызываем bot.pathfinder.stop() здесь — это остановит следующий путь!
-        // Ждём, пока текущий pathfinder полностью завершится
-        await new Promise(r => setTimeout(r, 1000));
+        try { bot.pathfinder.setGoal(null); } catch (e) {}
+        try { bot.pathfinder.stop(); } catch (e) {}
         isStuck = true;
-        routeInProgress = false;  // Сбрасываем при ошибке!
+        routeInProgress = false;
         currentRoute = [];
         routeIndex = 0;
         isMoving = false;
-        // Сразу отправляем обновлённый state
+        stuckTime = 0;
         sendState({ stuck: true, route_in_progress: false }, true);
         return;
     }
-    
+
+    if (myGen !== routeGen) return;
     isMoving = false;
-    // Продолжаем только если routeInProgress всё ещё активен
     if (routeInProgress) {
         setTimeout(() => executeNextStep(), 80);
     }
