@@ -29,6 +29,7 @@ from modules.farmer import (
 	pick_next_farming_action, decide_start_state,
 	get_hoe_to_withdraw, get_hoe_to_deposit
 )
+from modules import trader
 
 # === Utility AI модули ===
 from modules.shelter import (
@@ -87,6 +88,16 @@ except Exception as e:
 	print(f"[CORE] Config error: {e}", file=sys.stderr)
 	BOT_MODE = 'survival'
 	print("[CORE] Switching to SURVIVAL mode", file=sys.stderr)
+
+# === TRADING MODE ===
+TRADING = None
+try:
+	TRADING = config.get('TRADING')
+except NameError:
+	pass
+if TRADING:
+	BOT_MODE = 'trading'
+	print("[CORE] TRADING mode enabled (config.TRADING)", file=sys.stderr)
 
 # === ПАМЯТЬ ===
 MEMORY_FILE = os.path.join(os.path.dirname(__file__), 'bot_memory.json')
@@ -534,6 +545,16 @@ def think(data):
 	else:
 		CONSECUTIVE_STUCK = 0
 	
+	# === TRADING MODE ===
+	if BOT_MODE == 'trading':
+		return trader.tick({
+			'data': data, 'pos': pos, 'time': time_of_day,
+			'inventory': INVENTORY, 'chest_open': CHEST_OPEN, 'chest_items': CHEST_ITEMS,
+			'world_map': world_map, 'config': TRADING,
+			'go_to': go_to, 'is_close': is_close,
+			'memory': _memory, 'save_memory': save_memory,
+		})
+
 	# === FARMING MODE ===
 	if BOT_MODE == 'farming':
 		if STATE == 'START':

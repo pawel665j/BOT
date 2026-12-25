@@ -1,0 +1,42 @@
+{
+  "CHESTS": {
+    "supply": { "x": -13, "y": 68, "z": 2 },
+    "harvest": { "x": -8, "y": 68, "z": 1 },
+    "compost": { "x": -15, "y": 68, "z": -9 }
+  },
+  "FIELD_BOUNDS": {
+    "x_min": -18, "x_max": -11,
+    "z_min": -10, "z_max": 1,
+    "y": 67
+  },
+  "BLOCK_IDS": {
+    "FARMLAND": [60],
+    "CROPS": [59, 141, 142],
+    "SEEDS": ["wheat_seeds", "beetroot_seeds"],
+    "HOE": ["wooden_hoe", "stone_hoe", "iron_hoe", "diamond_hoe"]
+  },
+  "LOGIC": {
+    "SEEDS_KEEP_MINIMUM": 10,
+    "INTERACTION_RANGE": 3.5,
+    "DELAY_AFTER_ACTION": 0.3
+  },
+  "TRADING": {
+    "DAY_POINT": { "x": 100, "y": 64, "z": -200 },
+    "RESOURCES": ["wheat", "carrot", "potato", "paper", "rotten_flesh"],
+    "TAKE_PER_CHEST": 64,
+    "TRADE_BATCH": 64,
+    "SCAN": {
+      "START": { "x": 100, "y": 64, "z": -198 },
+      "RADIUS": 24,
+      "MAX_CHESTS": 40
+    },
+    "EMERALD_CHEST": { "x": 102, "y": 64, "z": -199 },
+    "BED": { "x": 105, "y": 64, "z": -195 },
+    "VILLAGER_RADIUS": 32,
+    "MORNING_END": 6000,
+    "TASKS": [
+      { "type": "farm", "FIELD": { "x_min": 98, "x_max": 104, "y": 64, "z_min": -204, "z_max": -198 }, "SEEDS_KEEP": 10 },
+      { "type": "idle" }
+    ]
+  }
+}

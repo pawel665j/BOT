@@ -184,6 +184,14 @@ bot.on('windowClose', () => {
     currentChest = null;
 });
 
+// --- TRADING: автовозрождение и события сна ---
+bot.on('death', () => {
+    console.log('[JS] Died — auto respawn');
+    try { bot.respawn(); } catch (e) { console.error('[JS] respawn error:', e.message); }
+});
+bot.on('sleep', () => sendState({ sleeping: true }, true));
+bot.on('wake', () => sendState({ woke_up: true }, true));
+
 function startPython() {
     // На Windows используем python (не python.exe) без shell
     const pythonCmd = 'python';
@@ -713,6 +721,80 @@ async function handlePythonCommand(cmd) {
             sendState({ chest_open: false }, true);
             break;
 
+        // ================= TRADING =================
+        case 'SLEEP': {
+            routeInProgress = false;
+            stopMoving();
+            const bedBlock = bot.blockAt(new Vec3(cmd.x, cmd.y, cmd.z));
+            if (!bedBlock || !bedBlock.name.endsWith('_bed')) {
+                sendState({ sleep_error: 'no_bed_at_pos' }, true);
+                break;
+            }
+            (async () => {
+                try {
+                    await withTimeout(bot.sleep(bedBlock), 15000, 'sleep');
+                    sendState({ sleep_done: true }, true);
+                } catch (e) {
+                    sendState({ sleep_error: e.message }, true);
+                }
+            })();
+            break;
+        }
+
+        case 'WAKE': {
+            (async () => {
+                try {
+                    await withTimeout(bot.wake(), 10000, 'wake');
+                    sendState({ wake_done: true }, true);
+                } catch (e) {
+                    sendState({ wake_error: e.message }, true);
+                }
+            })();
+            break;
+        }
+
+        case 'VILLAGER_TRADE': {
+            routeInProgress = false;
+            stopMoving();
+            const villager = bot.entities[cmd.entityId];
+            if (!villager || villager.name !== 'villager') {
+                sendState({ villager_trade: false, villager_error: 'villager_not_found' }, true);
+                break;
+            }
+            (async () => {
+                let win = null;
+                let tradesDone = 0;
+                const emeraldsBefore = countInventory('emerald');
+                try {
+                    if (bot.entity.position.distanceTo(villager.position) > 4.5) throw new Error('too_far');
+                    win = await withTimeout(bot.openVillager(villager), 8000, 'openVillager');
+                    for (let i = 0; i < win.trades.length; i++) {
+                        const tr = win.trades[i];
+                        const in1 = tr.inputItem1, in2 = tr.inputItem2;
+                        const match1 = in1 && in1.name === cmd.item;
+                        const match2 = in2 && in2.name === cmd.item;
+                        if (!match1 && !match2) continue;
+                        const price = match1 ? in1.count : in2.count;
+                        for (let guard = 0; guard < 64; guard++) {
+                            const have = countInventory(cmd.item);
+                            const usesLeft = (tr.maximumNbTradeUses ?? 10000) - (tr.nbTradeUses ?? 0);
+                            const disabled = tr.disabled ?? tr.tradeDisabled ?? false;
+                            if (have < price || usesLeft <= 0 || disabled) break;
+                            await withTimeout(bot.trade(win, i, 1), 10000, 'trade');
+                            tradesDone++;
+                        }
+                    }
+                    const gained = countInventory('emerald') - emeraldsBefore;
+                    try { win.close(); } catch (_) {}
+                    sendState({ villager_trade: true, trades_done: tradesDone, emeralds_gained: gained, traded_item: cmd.item }, true);
+                } catch (e) {
+                    if (win) { try { win.close(); } catch (_) {} }
+                    sendState({ villager_trade: false, trades_done: tradesDone, villager_error: e.message }, true);
+                }
+            })();
+            break;
+        }
+
         case 'PANIC_EVADE':
             console.log('[JS] PANIC_EVADE command received');
             routeInProgress = false;
@@ -832,6 +914,26 @@ function collectSurroundingBlocks(pos) {
     return Object.values(chunkMap);
 }
 
+// --- TRADING: поиск сундуков/кроватей, подсчёт предметов, таймауты ---
+let tradeScanIds = null;
+function getTradeScanIds() {
+    if (tradeScanIds) return tradeScanIds;
+    const reg = bot.registry;
+    if (!reg) return null;
+    const chest = ['chest', 'trapped_chest', 'barrel']
+        .map(n => reg.blocksByName[n]?.id).filter(v => v !== undefined);
+    const beds = Object.values(reg.blocksByName)
+        .filter(b => b.name.endsWith('_bed')).map(b => b.id);
+    tradeScanIds = { chest, beds };
+    return tradeScanIds;
+}
+function countInventory(name) {
+    return bot.inventory.items().filter(i => i.name === name).reduce((s, i) => s + i.count, 0);
+}
+const withTimeout = (p, ms, label) => Promise.race([
+    p, new Promise((_, rej) => setTimeout(() => rej(new Error(label + '_timeout')), ms))
+]);
+
 async function sendState(extra = {}, force = false) {
     try {
         const now = Date.now();
@@ -861,6 +963,10 @@ async function sendState(extra = {}, force = false) {
 
         // Карта отправляется отдельно через sendMapOnly / sendFullMapUpdate,
         // чтобы не дублировать трафик в sendState
+        const scanIds = getTradeScanIds();
+        const chestsNear = scanIds ? bot.findBlocks({ matching: scanIds.chest, maxDistance: 32, count: 64 }).map(p => ({ x: p.x, y: p.y, z: p.z })) : [];
+        const bedsNear = scanIds ? bot.findBlocks({ matching: scanIds.beds, maxDistance: 32, count: 8 }).map(p => ({ x: p.x, y: p.y, z: p.z })) : [];
+
         const state = {
             bot_pos: { x: pos.x, y: pos.y, z: pos.z },
             health: bot.health,
@@ -869,6 +975,8 @@ async function sendState(extra = {}, force = false) {
             inventory: inventory,
             equipped_item: bot.heldItem ? bot.heldItem.name : null,
             entities: entities,
+            chests: chestsNear,
+            beds: bedsNear,
             chunks: null,
             moving: isMoving,
             route_in_progress: routeInProgress || bot.pathfinder.isMoving(),
