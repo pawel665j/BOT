@@ -906,7 +906,7 @@ function collectSurroundingBlocks(pos) {
                     if (!chunkMap[key]) chunkMap[key] = { cx, cy, cz, blocks: [] };
                     // Гарантируем, что id всегда строка, никогда undefined
                     const blockId = b.name || b.type || 'unknown';
-                    chunkMap[key].blocks.push({ x: b.position.x, y: b.position.y, z: b.position.z, id: blockId });
+                    chunkMap[key].blocks.push({ x: b.position.x, y: b.position.y, z: b.position.z, id: blockId, metadata: b.metadata || 0 });
                 }
             }
         }
