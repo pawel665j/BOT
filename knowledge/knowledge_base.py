@@ -11,7 +11,10 @@ class KnowledgeBase:
             # Try parent directory first (if called from knowledge/ subdirectory)
             parent_json = os.path.join(base_dir, '..', 'minecraft_knowledge_base.json')
             root_json = os.path.join(base_dir, 'minecraft_knowledge_base.json')
-            if os.path.exists(parent_json):
+            data_json = os.path.join(base_dir, 'data', 'minecraft_knowledge_base.json')
+            if os.path.exists(data_json):
+                json_path = data_json
+            elif os.path.exists(parent_json):
                 json_path = parent_json
             elif os.path.exists(root_json):
                 json_path = root_json
