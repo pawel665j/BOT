@@ -120,10 +120,13 @@ let currentChest = null;
 let routeInProgress = false;
 let routeGen = 0; // ПУНКТ 2: поколение маршрута — отменённый goto не влияет на новый
 let stepInFlight = false; // ПУНКТ 5: защита от двойного goto
-let travelTarget = null;      // ПУНКТ 9: конечная цель дальнего перехода
+let travelTarget = null;
 let travelInFlight = false;
-const TRAVEL_SEGMENT = 48;        // блоков на сегмент
-const TRAVEL_SEG_TIMEOUT = 60000; // мс на сегмент
+let travelSegLen = 24;            // длина сегмента — АДАПТИВНАЯ
+let travelFails = 0;
+const TRAVEL_SEG_MAX = 32;
+const TRAVEL_SEG_MIN = 4;
+const TRAVEL_SEG_TIMEOUT = 45000;
 let stdinBackpressure = false;
 
 // Состояние для последовательности действий
@@ -164,6 +167,9 @@ function writeToPython(data, label) {
 
 bot.once('spawn', async () => {
     console.log(`[JS] API Body spawned at ${bot.entity.position}`);
+    bot.pathfinder.thinkTimeout = 20000; // мс на поиск пути; дефолт 5000 — мало
+    bot.pathfinder.tickTimeout = 60;     // мс вычислений за тик (дефолт 40)
+    console.log(`[JS] pathfinder limits: think=${bot.pathfinder.thinkTimeout} tick=${bot.pathfinder.tickTimeout}`);
     startPython();  // Сначала запускаем Python!
     await new Promise(r => setTimeout(r, 500));  // Даём Python время запуститься
     // Отправляем начальную карту окружения сразу
@@ -1016,64 +1022,77 @@ async function executeNextStep() {
 }
 
 /**
- * TRAVEL — дальние переходы сегментами по TRAVEL_SEGMENT блоков
+ * TRAVEL — дальние переходы сегментами с адаптивной длиной
  */
 async function travelNextSegment() {
-    if (travelInFlight) return;
-    if (!travelTarget) { routeInProgress = false; return; }
-
-    travelInFlight = true;
-    const myGen = routeGen;
-    try {
-        const p = bot.entity.position;
-        const dx = travelTarget.x - p.x, dy = travelTarget.y - p.y, dz = travelTarget.z - p.z;
-        const dist = Math.sqrt(dx * dx + dz * dz);
-
-        if (dist <= 3) {
-            console.log('[JS] TRAVEL arrived at destination');
-            travelTarget = null;
-            routeInProgress = false;
-            isMoving = false;
-            stopMoving();
-            sendState({ travel_done: true }, true);
-            return;
-        }
-
-        // промежуточная точка: не дальше TRAVEL_SEGMENT блоков по прямой к цели
-        const k = Math.min(1, TRAVEL_SEGMENT / dist);
-        const wx = Math.floor(p.x + dx * k);
-        const wy = Math.floor(p.y + dy * k);
-        const wz = Math.floor(p.z + dz * k);
-
-        const mv = new Movements(bot);
-        mv.maxDropDown = 3;
-        mv.allow1by1towers = true;    // разрешаем столб из блоков для вылезания
-        mv.canDig = true;             // разрешаем копать препятствия
-        bot.pathfinder.setMovements(mv);
-
-        console.log(`[JS] TRAVEL segment → ${wx},${wy},${wz} (осталось ${dist.toFixed(0)} блоков)`);
-        isMoving = true;
-        stuckTime = 0;
-
-        await gotoWithTimeout(new goals.GoalNear(wx, wy, wz, 2), TRAVEL_SEG_TIMEOUT);
-        if (myGen !== routeGen) return;
-        isMoving = false;
-        sendState({}, true);
-        setTimeout(() => travelNextSegment(), 100);
-    } catch (err) {
-        if (myGen !== routeGen) { isMoving = false; return; }
-        console.log(`[JS] TRAVEL segment failed: ${err.message}`);
-        isMoving = false;
-        routeInProgress = false;
-        const p = bot.entity.position;
-        travelTarget = null;
-        sendState({
-            stuck: true, route_in_progress: false, travel_error: err.message,
-            stuck_target: { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) }
-        }, true);
-    } finally {
-        travelInFlight = false;
+  if (travelInFlight) return;
+  if (!travelTarget) { routeInProgress = false; return; }
+  travelInFlight = true;
+  const myGen = routeGen;
+  const startPos = bot.entity.position.clone();
+  let wp = null;
+  try {
+    const p = bot.entity.position;
+    const dx = travelTarget.x - p.x, dz = travelTarget.z - p.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist <= 3) {
+      console.log('[JS] TRAVEL arrived at destination');
+      travelTarget = null; travelSegLen = 24; travelFails = 0;
+      routeInProgress = false; isMoving = false;
+      stopMoving();
+      sendState({ travel_done: true }, true);
+      return;
     }
+    const seg = Math.min(travelSegLen, dist);
+    const k = seg / dist;
+    const wx = Math.floor(p.x + dx * k);
+    const wz = Math.floor(p.z + dz * k);
+    const wy = Math.floor(p.y);   // своя высота, не тянем Y к цели
+    wp = { x: wx, y: wy, z: wz };
+
+    const mv = new Movements(bot);
+    mv.canDig = false;            // кирки нет — в камень не лезем
+    mv.allow1by1towers = true;
+    mv.maxDropDown = 3;
+    bot.pathfinder.setMovements(mv);
+
+    console.log(`[JS] TRAVEL seg=${seg.toFixed(0)} → ${wx},${wy},${wz} (осталось ${dist.toFixed(0)})`);
+    isMoving = true;
+    stuckTime = 0;
+    // радиус 3: точка может быть внутри рельефа — точный блок не требуем
+    await gotoWithTimeout(new goals.GoalNear(wx, wy, wz, 3), TRAVEL_SEG_TIMEOUT);
+    if (myGen !== routeGen) return;
+    isMoving = false;
+
+    if (bot.entity.position.distanceTo(startPos) < 1) throw new Error('no_progress');
+
+    travelFails = 0;
+    travelSegLen = Math.min(TRAVEL_SEG_MAX, travelSegLen * 2);  // вышло — шагаем шире
+    sendState({}, true);
+    setTimeout(() => travelNextSegment(), 100);
+  } catch (err) {
+    if (myGen !== routeGen) { isMoving = false; return; }
+    isMoving = false;
+    travelFails++;
+    travelSegLen = Math.max(TRAVEL_SEG_MIN, Math.floor(travelSegLen / 2)); // не вышло — мельче
+    console.log(`[JS] TRAVEL seg failed (${err.message}) → следующий seg=${travelSegLen}, fails=${travelFails}`);
+    try { bot.pathfinder.setGoal(null); } catch (e) {}
+    try { bot.pathfinder.stop(); } catch (e) {}
+    if (travelFails < 5 && travelTarget) {
+      stuckTime = 0;
+      setTimeout(() => travelNextSegment(), 300);   // пробуем короче, Python не трогаем
+      return;
+    }
+    const p = bot.entity.position;
+    travelTarget = null; travelFails = 0; travelSegLen = 24;
+    routeInProgress = false;
+    sendState({
+      stuck: true, route_in_progress: false, travel_error: err.message,
+      stuck_target: wp || { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) }
+    }, true);
+  } finally {
+    travelInFlight = false;
+  }
 }
 
 /**
