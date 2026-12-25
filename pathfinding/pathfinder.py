@@ -11,12 +11,11 @@ def block_coord(v):
 
 # Загружаем ID блоков
 BLOCK_IDS = {}
-if os.path.exists('block_ids.json'):
-    with open('block_ids.json', 'r') as f:
+_BIDS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'block_ids.json')
+if os.path.exists(_BIDS_PATH):
+    with open(_BIDS_PATH, 'r', encoding='utf-8') as f:
         BLOCK_IDS = json.load(f)
-    ID_TO_NAME = {v: k for k, v in BLOCK_IDS.items()}
-else:
-    ID_TO_NAME = {}
+ID_TO_NAME = {v: k for k, v in BLOCK_IDS.items()}
 
 # 1. Проходимые блоки (сквозь них можно идти, они не мешают движению)
 PASSABLE_NAMES = {

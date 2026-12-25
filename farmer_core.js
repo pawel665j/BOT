@@ -55,6 +55,8 @@ function collectSurroundingBlocksThrottled(pos, force=false) {
 
 const bot = mineflayer.createBot(CONFIG);
 bot.loadPlugin(pathfinder);
+bot.loadPlugin(require('mineflayer-tool').plugin);
+bot.loadPlugin(require('mineflayer-collectblock').plugin);
 
 function getTimeObject() {
     const t = bot.time || {};
@@ -177,10 +179,14 @@ bot.on('health', () => {
 });
 
 // При смерти/респавне — сбрасываем состояние укрытия
+let hasSpawned = false;
 bot.on('spawn', () => {
-    console.log('[JS] Spawn event — resetting shelter state');
     if (currentChest) { try { currentChest.close(); } catch(e){} currentChest = null; }
-    sendState({ reset_shelter: true }, true);
+    if (hasSpawned) {
+        console.log('[JS] Respawn — resetting shelter state');
+        sendState({ reset_shelter: true }, true);
+    }
+    hasSpawned = true;
 });
 
 bot.on('windowClose', () => {
@@ -812,6 +818,24 @@ async function handlePythonCommand(cmd) {
             }
             // sendState(); // Убрано
             break;
+
+        case 'COLLECT': {
+            routeInProgress = false;
+            stopMoving();
+            (async () => {
+                try {
+                    let target = null;
+                    if (cmd.entityId != null) target = bot.entities[cmd.entityId];
+                    else if (cmd.x != null) target = bot.blockAt(new Vec3(cmd.x, cmd.y, cmd.z));
+                    if (!target) { sendState({ collect_done: false, collect_error: 'no_target' }, true); return; }
+                    await withTimeout(bot.collectBlock.collect(target, { ignoreNoPath: true }), 25000, 'collect');
+                    sendState({ collect_done: true }, true);
+                } catch (e) {
+                    sendState({ collect_done: false, collect_error: e.message }, true);
+                }
+            })();
+            break;
+        }
 
         case 'UPDATE_RISK_MAP':
             console.log('[JS] Risk map update received');

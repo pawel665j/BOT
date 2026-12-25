@@ -1,64 +1,51 @@
 """
-modules/trader.py — режим TRADING.
+modules/trader.py — режим TRADING v2 (автономные сундуки + память).
 
-Спавн/респавн днём -> DAY_POINT -> простые задачи.
-Утро (раз в игровые сутки) -> рекурсивный DFS-обход сундуков -> забор ресурса
-из RESOURCES (до 5) -> жители -> обмен на изумруды -> изумруды в сундук.
-Ночь (12542..23459) -> кровать -> SLEEP, обязательно.
-
-Протокол: существующие ROUTE / CHEST_* / WAIT + новые SLEEP / WAKE / VILLAGER_TRADE.
+Спавн/респавн днём -> DAY_POINT -> задачи.
+Утро -> обход сундуков ПО ПАМЯТИ (сначала известные ресурсные) -> ресурс ->
+жители -> изумруды -> сундук (авто-запоминание). Новые сундуки находит сам.
+Ночь -> кровать (авто-поиск) или закапывается через shelter.
 """
 import time
 import math
 from modules import shelter
 
 MAX_RESOURCES = 5
-
 _s = {}
 
 
 def reset():
-    """Полный сброс (спавн/респавн)."""
     global _s
     _s = {
-        'state': 'START',
-        'fresh_spawn': True,
-        # обход сундуков
-        'scan_queue': [],
-        'scan_visited': set(),
-        'scan_current': None,
-        'scan_phase': None,       # goto | opening | taking | closing
-        'taken_here': 0,
-        'chest_cd': 0,
-        # торговля
-        'villager_id': None,
-        'villager_tried': set(),
-        'villager_attempts': 0,
-        'trade_sent': False,
-        # депозит изумрудов
+        'state': 'START', 'fresh_spawn': True,
+        'queue': [], 'visited_today': set(), 'current': None, 'phase': None,
+        'taken_here': 0, 'chest_cd': 0,
+        'villager_id': None, 'villager_tried': set(), 'villager_attempts': 0, 'trade_sent': False,
         'deposit_target': None,
-        # сон
-        'sleeping': False,
-        'sleep_cd': 0,
-        'wake_cd': 0,
-        'bed_tries': 0,
-        'bed_blacklist': set(),
-        # прочее
-        'last_cycle_day': -1,
-        'recent_farm': {},
-        'tasks_idx': 0,
+        'sleeping': False, 'sleep_cd': 0, 'wake_cd': 0, 'bed_tries': 0, 'bed_blacklist': set(),
+        'last_cycle_day': -1, 'recent_farm': {}, 'tasks_idx': 0,
     }
 
 
 reset()
 
 
+# ---------- геометрия / ключи ----------
 def _dist(a, b):
     return math.sqrt((a['x'] - b['x']) ** 2 + (a['y'] - b['y']) ** 2 + (a['z'] - b['z']) ** 2)
 
 
 def _key(p):
-    return (int(p['x']), int(p['y']), int(p['z']))
+    return (math.floor(p['x']), math.floor(p['y']), math.floor(p['z']))
+
+
+def _ks(p):
+    return '%d,%d,%d' % _key(p)
+
+
+def _kp(k):
+    x, y, z = (int(v) for v in k.split(','))
+    return {'x': x, 'y': y, 'z': z}
 
 
 def _pt(t):
@@ -84,75 +71,15 @@ def _is_night(t):
     return 12542 <= t <= 23459
 
 
-def _has_untried_villagers(ctx):
-    r = _cfg(ctx, 'VILLAGER_RADIUS', 32)
-    pos = ctx['pos']
-    return any(e.get('name') == 'villager'
-               and e.get('id') not in _s['villager_tried']
-               and _dist(pos, e['pos']) <= r
-               for e in ctx['data'].get('entities', []))
+def _mem(ctx):
+    return ctx['memory'] if ctx.get('memory') is not None else {}
 
 
-def _after_trade(ctx):
-    """Куда идти после торговли/депозита."""
-    if ctx['inventory'].get('emerald', 0) > 0:
-        return 'DEPOSIT_EMERALDS'
-    if _carried(ctx) and _has_untried_villagers(ctx):
-        return 'FIND_VILLAGER'
-    if _s['scan_queue'] or _s['scan_current']:
-        return 'CHEST_SCAN'
-    return 'CYCLE_DONE'
-
-
-def _start_morning(ctx, day):
-    scan = _cfg(ctx, 'SCAN') or {}
-    start = scan.get('START') or _cfg(ctx, 'DAY_POINT') or ctx['pos']
-    _s['last_cycle_day'] = day
-    _s['fresh_spawn'] = False
-    _s['scan_queue'] = [_key(start)]
-    _s['scan_visited'] = set()
-    _s['scan_current'] = None
-    _s['scan_phase'] = None
-    _s['villager_tried'] = set()
-    _s['villager_id'] = None
-    _s['trade_sent'] = False
-    _s['deposit_target'] = None
-    _s['bed_blacklist'] = set()
-    _s['bed_tries'] = 0
-    _s['state'] = 'CHEST_SCAN'
-
-
-def _open_chest(ctx, target, reason):
-    now = time.time()
-    if now - _s['chest_cd'] < 5:
-        return {'action': 'WAIT', 'ms': 700, 'reason': 'CHEST_COOLDOWN'}
-    _s['chest_cd'] = now
-    return {'action': 'CHEST_OPEN', 'x': target['x'], 'y': target['y'], 'z': target['z'], 'reason': reason}
-
-
-def _finish_chest(ctx, data):
-    """Помечаем сундук посещённым и рекурсивно порождает соседей (DFS)."""
-    cur = _s['scan_current']
-    if cur:
-        _s['scan_visited'].add(cur)
-        radius = (_cfg(ctx, 'SCAN') or {}).get('RADIUS', 24)
-        known = {_key(c) for c in (data.get('chests') or [])}
-        mem = ctx.get('memory')
-        if mem is not None:
-            known |= {tuple(c) for c in mem.get('known_chests', [])}
-        curd = _pt(cur)
-        queued = set(_s['scan_queue'])
-        neighbors = [c for c in known
-                     if c not in _s['scan_visited'] and c not in queued
-                     and _dist(curd, _pt(c)) <= radius]
-        neighbors.sort(key=lambda c: _dist(curd, _pt(c)))
-        _s['scan_queue'][0:0] = neighbors  # в голову очереди = обход в глубину
-        if mem is not None:
-            merged = {tuple(c) for c in mem.get('known_chests', [])} | known | _s['scan_visited']
-            mem['known_chests'] = [list(c) for c in merged]
-            ctx['save_memory']()
-    _s['scan_current'] = None
-    _s['scan_phase'] = None
+def _chest_map(ctx):
+    m = _mem(ctx)
+    if 'chest_map' not in m:
+        m['chest_map'] = {}
+    return m['chest_map']
 
 
 def _state(ctx):
@@ -163,6 +90,112 @@ def _state(ctx):
             'world_map': ctx['world_map']}
 
 
+def _has_untried_villagers(ctx):
+    r = _cfg(ctx, 'VILLAGER_RADIUS', 32)
+    pos = ctx['pos']
+    return any(e.get('name') == 'villager' and e.get('id') not in _s['villager_tried']
+               and _dist(pos, e['pos']) <= r for e in ctx['data'].get('entities', []))
+
+
+# ---------- память сундуков ----------
+def _discover(ctx):
+    cm = _chest_map(ctx)
+    changed = False
+    for c in ctx['data'].get('chests') or []:
+        k = _ks(c)
+        if k not in cm:
+            cm[k] = {'items': {}, 'seen': 0, 'fresh': True}
+            changed = True
+    if changed:
+        ctx['save_memory']()
+
+
+def _record_chest(ctx, k, items):
+    cm = _chest_map(ctx)
+    e = cm.get(k) or {}
+    e['fresh'] = False
+    e['seen'] = time.time()
+    if items is not None:
+        e['items'] = dict(items)
+    cm[k] = e
+    ctx['save_memory']()
+
+
+def _build_queue(ctx, pos):
+    cm = _chest_map(ctx)
+    res = _resources(ctx)
+    limit = _cfg(ctx, 'CHEST_RADIUS', 32) * 2
+    known, fresh = [], []
+    for k, v in cm.items():
+        d = _dist(pos, _kp(k))
+        if d > limit:
+            continue
+        if v.get('fresh'):
+            fresh.append((d, k))
+        elif any(v.get('items', {}).get(r, 0) > 0 for r in res):
+            known.append((d, k))
+    known.sort()
+    fresh.sort()
+    return [k for _, k in known] + [k for _, k in fresh]
+
+
+def _nearest_fresh(ctx, pos):
+    cm = _chest_map(ctx)
+    r = _cfg(ctx, 'CHEST_RADIUS', 32)
+    best, bd = None, 1e9
+    for k, v in cm.items():
+        if not v.get('fresh') or _key(_kp(k)) in _s['visited_today']:
+            continue
+        d = _dist(pos, _kp(k))
+        if d <= r and d < bd:
+            bd, best = d, k
+    return best
+
+
+def _finish_chest(ctx):
+    if _s['current']:
+        _s['visited_today'].add(_key(_kp(_s['current'])))
+    _s['current'] = None
+    _s['phase'] = None
+
+
+def _open_chest(ctx, target, reason):
+    now = time.time()
+    if now - _s['chest_cd'] < 5:
+        return {'action': 'WAIT', 'ms': 700, 'reason': 'CHEST_COOLDOWN'}
+    _s['chest_cd'] = now
+    return {'action': 'CHEST_OPEN', 'x': target['x'], 'y': target['y'], 'z': target['z'], 'reason': reason}
+
+
+def _after_trade(ctx):
+    if ctx['inventory'].get('emerald', 0) > 0:
+        return 'DEPOSIT_EMERALDS'
+    if _carried(ctx) and _has_untried_villagers(ctx):
+        return 'FIND_VILLAGER'
+    if _s['queue'] or _s['current'] or _nearest_fresh(ctx, ctx['pos']):
+        return 'CHEST_SCAN'
+    return 'CYCLE_DONE'
+
+
+def _start_morning(ctx, day):
+    _discover(ctx)
+    _s['last_cycle_day'] = day
+    _s['fresh_spawn'] = False
+    _s['queue'] = _build_queue(ctx, ctx['pos'])[:_cfg(ctx, 'MAX_CHESTS', 60)]
+    _s['visited_today'] = set()
+    _s['current'] = None
+    _s['phase'] = None
+    _s['taken_here'] = 0
+    _s['villager_tried'] = set()
+    _s['villager_id'] = None
+    _s['trade_sent'] = False
+    _s['deposit_target'] = None
+    _s['bed_blacklist'] = set()
+    _s['bed_tries'] = 0
+    _s['state'] = 'CHEST_SCAN'
+
+
+# ---------- ночь: кровать или нора ----------
 def _find_bed(ctx, pos):
     bed = _cfg(ctx, 'BED')
     if bed and _key(bed) not in _s['bed_blacklist']:
@@ -203,108 +236,99 @@ def _night_flow(ctx, pos, t):
     return cmd or {'action': 'WAIT', 'ms': 2000, 'reason': 'NIGHT_WAIT'}
 
 
+# ---------- обход сундуков ----------
 def _scan_tick(ctx, pos, data):
-    scan_cfg = _cfg(ctx, 'SCAN') or {}
-    max_chests = scan_cfg.get('MAX_CHESTS', 40)
+    _discover(ctx)
     take = _cfg(ctx, 'TAKE_PER_CHEST', 64)
     batch = _cfg(ctx, 'TRADE_BATCH', 64)
-
     if data.get('chest_withdraw') and data.get('withdrawn_item') in _resources(ctx):
         _s['taken_here'] += data.get('withdrawn_amount', 0)
-
-    carried_total = sum(ctx['inventory'].get(r, 0) for r in _resources(ctx))
-    if carried_total >= batch and _has_untried_villagers(ctx):
+    carried = sum(ctx['inventory'].get(r, 0) for r in _resources(ctx))
+    if carried >= batch and _has_untried_villagers(ctx):
         if ctx['chest_open']:
-            return {'action': 'CHEST_CLOSE', 'reason': 'BATCH_READY_CLOSE'}
-        if _s['scan_current'] and _s['scan_current'] not in _s['scan_visited']:
-            _s['scan_queue'].insert(0, _s['scan_current'])
-        _s['scan_current'] = None
-        _s['scan_phase'] = None
+            return {'action': 'CHEST_CLOSE', 'reason': 'BATCH_CLOSE'}
+        if _s['current'] and _key(_kp(_s['current'])) not in _s['visited_today']:
+            _s['queue'].insert(0, _s['current'])
+        _s['current'] = None
+        _s['phase'] = None
         _s['state'] = 'FIND_VILLAGER'
         return {'action': 'WAIT', 'ms': 200, 'reason': 'BATCH_READY'}
-
-    if _s['scan_current'] is None:
-        while _s['scan_queue']:
-            cand = _s['scan_queue'].pop(0)
-            if cand not in _s['scan_visited'] and len(_s['scan_visited']) < max_chests:
-                _s['scan_current'] = cand
-                _s['scan_phase'] = 'goto'
+    if _s['current'] is None:
+        while _s['queue']:
+            k = _s['queue'].pop(0)
+            if k not in _s['visited_today']:
+                _s['current'] = k
+                _s['phase'] = 'goto'
                 _s['taken_here'] = 0
                 break
-        if _s['scan_current'] is None:
+        if _s['current'] is None:
+            nk = _nearest_fresh(ctx, pos)
+            if nk:
+                _s['queue'].append(nk)
+                return {'action': 'WAIT', 'ms': 150, 'reason': 'DISCOVER_MORE'}
             _s['state'] = _after_trade(ctx)
             return {'action': 'WAIT', 'ms': 200, 'reason': 'SCAN_DONE'}
-
-    target = _pt(_s['scan_current'])
-    ph = _s['scan_phase']
-
+    target = _kp(_s['current'])
+    ph = _s['phase']
     if ph == 'goto':
         if not ctx['is_close'](pos, target, 3):
-            return ctx['go_to'](target, 'SCAN_GOTO_CHEST')
-        _s['scan_phase'] = 'opening'
+            return ctx['go_to'](target, 'SCAN_GOTO')
+        _s['phase'] = 'opening'
         return _open_chest(ctx, target, 'SCAN_OPEN')
-
     if ph == 'opening':
         if data.get('chest_not_found') or (data.get('chest_error') and not ctx['chest_open']):
-            _finish_chest(ctx, data)
-            return {'action': 'WAIT', 'ms': 200, 'reason': 'CHEST_UNAVAILABLE'}
+            _record_chest(ctx, _s['current'], None)
+            _finish_chest(ctx)
+            return {'action': 'WAIT', 'ms': 150, 'reason': 'CHEST_UNAVAILABLE'}
         if not ctx['chest_open']:
             return _open_chest(ctx, target, 'SCAN_OPEN')
-        _s['scan_phase'] = 'taking'
-        return {'action': 'WAIT', 'ms': 150, 'reason': 'CHEST_OPENED'}
-
+        _record_chest(ctx, _s['current'], ctx['chest_items'])
+        _s['phase'] = 'taking'
+        return {'action': 'WAIT', 'ms': 120, 'reason': 'CHEST_OPENED'}
     if ph == 'taking':
         if not ctx['chest_open']:
-            _finish_chest(ctx, data)
-            return {'action': 'WAIT', 'ms': 150, 'reason': 'CHEST_CLOSED_EARLY'}
+            _finish_chest(ctx)
+            return {'action': 'WAIT', 'ms': 120, 'reason': 'CLOSED_EARLY'}
         if data.get('chest_error'):
-            _s['scan_phase'] = 'closing'
-            return {'action': 'CHEST_CLOSE', 'reason': 'TAKE_ERROR_CLOSE'}
+            _s['phase'] = 'closing'
+            return {'action': 'CHEST_CLOSE', 'reason': 'TAKE_ERR'}
         items = ctx['chest_items'] or {}
         for r in _resources(ctx):
             avail = items.get(r, 0)
             if avail > 0 and _s['taken_here'] < take:
                 return {'action': 'CHEST_WITHDRAW', 'item': r,
-                        'amount': min(avail, take - _s['taken_here']),
-                        'reason': 'TAKE_TRADE_RESOURCE'}
-        _s['scan_phase'] = 'closing'
+                        'amount': min(avail, take - _s['taken_here']), 'reason': 'TAKE_RESOURCE'}
+        _s['phase'] = 'closing'
         return {'action': 'CHEST_CLOSE', 'reason': 'SCAN_CLOSE'}
-
-    # closing
     if not ctx['chest_open']:
-        _finish_chest(ctx, data)
-    return {'action': 'WAIT', 'ms': 150, 'reason': 'SCAN_CLOSING'}
+        _finish_chest(ctx)
+    return {'action': 'WAIT', 'ms': 120, 'reason': 'CLOSING'}
 
 
+# ---------- торговля ----------
 def _villager_tick(ctx, pos, data):
     res = _carried(ctx)
     if res is None:
         _s['state'] = _after_trade(ctx)
         return {'action': 'WAIT', 'ms': 200, 'reason': 'NOTHING_TO_TRADE'}
-
     r = _cfg(ctx, 'VILLAGER_RADIUS', 32)
     entities = data.get('entities', [])
     cur = next((e for e in entities if e.get('id') == _s['villager_id']), None)
-
     if cur is None or cur['id'] in _s['villager_tried']:
-        candidates = [e for e in entities
-                      if e.get('name') == 'villager'
-                      and e.get('id') not in _s['villager_tried']
-                      and _dist(pos, e['pos']) <= r]
-        if not candidates:
+        cands = [e for e in entities if e.get('name') == 'villager'
+                 and e.get('id') not in _s['villager_tried'] and _dist(pos, e['pos']) <= r]
+        if not cands:
             _s['state'] = _after_trade(ctx)
             return {'action': 'WAIT', 'ms': 200, 'reason': 'NO_VILLAGERS_LEFT'}
-        cur = min(candidates, key=lambda e: _dist(pos, e['pos']))
+        cur = min(cands, key=lambda e: _dist(pos, e['pos']))
         _s['villager_id'] = cur['id']
         _s['villager_attempts'] = 0
         _s['trade_sent'] = False
-
     if data.get('villager_trade') is True:
         _s['villager_tried'].add(cur['id'])
         _s['villager_id'] = None
         _s['trade_sent'] = False
         return {'action': 'WAIT', 'ms': 300, 'reason': 'TRADED_%s' % data.get('trades_done', 0)}
-
     if data.get('villager_trade') is False or data.get('villager_error'):
         _s['villager_attempts'] += 1
         _s['trade_sent'] = False
@@ -312,46 +336,74 @@ def _villager_tick(ctx, pos, data):
             _s['villager_tried'].add(cur['id'])
             _s['villager_id'] = None
         return {'action': 'WAIT', 'ms': 500, 'reason': 'TRADE_RETRY'}
-
     if not ctx['is_close'](pos, cur['pos'], 2.5):
         return ctx['go_to'](cur['pos'], 'GO_TO_VILLAGER')
-
     if not _s['trade_sent']:
         _s['trade_sent'] = True
         return {'action': 'VILLAGER_TRADE', 'entityId': cur['id'], 'item': res, 'reason': 'TRADE_RESOURCE'}
     return {'action': 'WAIT', 'ms': 700, 'reason': 'WAIT_TRADE_RESULT'}
 
 
+# ---------- депозит изумрудов (авто-сундук) ----------
 def _deposit_tick(ctx, pos, data):
     inv = ctx['inventory']
     if inv.get('emerald', 0) <= 0:
         if ctx['chest_open']:
-            return {'action': 'CHEST_CLOSE', 'reason': 'CLOSE_EMERALD_CHEST'}
+            return {'action': 'CHEST_CLOSE', 'reason': 'CLOSE_EMERALD'}
         _s['deposit_target'] = None
         _s['state'] = _after_trade(ctx)
-        return {'action': 'WAIT', 'ms': 200, 'reason': 'EMERALDS_STORED'}
-
+        return {'action': 'WAIT', 'ms': 150, 'reason': 'EMERALDS_STORED'}
     if _s['deposit_target'] is None:
-        target = _cfg(ctx, 'EMERALD_CHEST')
-        if not target:
+        t = _cfg(ctx, 'EMERALD_CHEST')
+        if not t:
+            mk = _mem(ctx).get('emerald_chest')
+            if mk:
+                t = _kp(mk)
+        if not t:
+            cm = _chest_map(ctx)
+            cands = [(_dist(pos, _kp(k)), k) for k in cm]
+            if cands:
+                t = _kp(min(cands)[1])
+        if not t:
             chests = data.get('chests') or []
             if not chests:
-                return {'action': 'WAIT', 'ms': 5000, 'reason': 'NO_EMERALD_CHEST'}
-            target = min(chests, key=lambda c: _dist(pos, c))
-        _s['deposit_target'] = target
-
-    target = _s['deposit_target']
-    if not ctx['is_close'](pos, target, 3):
-        return ctx['go_to'](target, 'GO_DEPOSIT_EMERALDS')
+                return {'action': 'WAIT', 'ms': 4000, 'reason': 'NO_CHEST_FOR_EMERALDS'}
+            t = min(chests, key=lambda c: _dist(pos, c))
+        _s['deposit_target'] = t
+    t = _s['deposit_target']
+    if not ctx['is_close'](pos, t, 3):
+        return ctx['go_to'](t, 'GO_DEPOSIT')
     if not ctx['chest_open']:
         if data.get('chest_not_found') or data.get('chest_error'):
             _s['deposit_target'] = None
-            return {'action': 'WAIT', 'ms': 3000, 'reason': 'EMERALD_CHEST_ERROR'}
-        return _open_chest(ctx, target, 'OPEN_EMERALD_CHEST')
+            return {'action': 'WAIT', 'ms': 2500, 'reason': 'EMERALD_CHEST_ERR'}
+        return _open_chest(ctx, t, 'OPEN_EMERALD')
+    if data.get('chest_deposit') and data.get('deposited_item') == 'emerald':
+        _mem(ctx)['emerald_chest'] = _ks(t)
+        ctx['save_memory']()
     return {'action': 'CHEST_DEPOSIT', 'item': 'emerald', 'amount': inv['emerald'], 'reason': 'DEPOSIT_EMERALDS'}
 
 
+# ---------- задачи в точке + подбор лута ----------
+def _pickup_tick(ctx, pos, data):
+    want = set(_resources(ctx)) | {'emerald'}
+    best, bd = None, 12
+    for e in data.get('entities', []):
+        if e.get('type') == 'item' or e.get('name') == 'item':
+            nm = e.get('itemName')
+            if nm and nm in want:
+                d = _dist(pos, e['pos'])
+                if d < bd:
+                    bd, best = d, e
+    if best:
+        return {'action': 'COLLECT', 'entityId': best['id'], 'reason': 'PICKUP_LOOT'}
+    return None
+
+
 def _tasks_tick(ctx, pos, data):
+    pk = _pickup_tick(ctx, pos, data)
+    if pk:
+        return pk
     tasks = _cfg(ctx, 'TASKS') or [{'type': 'idle'}]
     task = tasks[_s['tasks_idx'] % len(tasks)]
     _s['tasks_idx'] += 1
@@ -359,26 +411,32 @@ def _tasks_tick(ctx, pos, data):
         from modules import farmer
         act = farmer.pick_next_farming_action(
             ctx['world_map'], pos, task['FIELD'], ctx['inventory'],
-            data.get('equipped_item'), _s['recent_farm'],
-            task.get('SEEDS_KEEP', 10), 10 ** 9)
-        if act and act['action'] == 'GOTO':
-            return ctx['go_to'](act['target'], act['reason'])
-        if act and act['action'] in ('DIG', 'PLACE', 'EQUIP', 'WAIT'):
-            return act
+            data.get('equipped_item'), _s['recent_farm'], task.get('SEEDS_KEEP', 10), 10 ** 9)
+        if act:
+            a = act['action']
+            if a == 'DIG':
+                return {'action': 'COLLECT', 'x': act['x'], 'y': act['y'], 'z': act['z'], 'reason': 'HARVEST_COLLECT'}
+            if a == 'GOTO' and 'HARVEST' in act.get('reason', ''):
+                t = act['target']
+                return {'action': 'COLLECT', 'x': t['x'], 'y': t['y'], 'z': t['z'], 'reason': 'HARVEST_COLLECT'}
+            if a == 'GOTO':
+                return ctx['go_to'](act['target'], act['reason'])
+            if a in ('PLACE', 'EQUIP', 'WAIT'):
+                return act
         return {'action': 'WAIT', 'ms': 2000, 'reason': 'FARM_NO_WORK'}
-    return {'action': 'WAIT', 'ms': 5000, 'reason': 'IDLE_AT_POINT'}
+    return {'action': 'WAIT', 'ms': 4000, 'reason': 'IDLE_AT_POINT'}
 
 
+# ---------- главный тик ----------
 def tick(ctx):
-    """Точка входа из core.py. Возвращает команду для farmer_core.js."""
     data, pos, t = ctx['data'], ctx['pos'], ctx['time']
     if data.get('reset_shelter'):
         reset()
-    time_obj = data.get('time')
-    day = time_obj.get('day', 0) if isinstance(time_obj, dict) else 0
+    _discover(ctx)
+    to = data.get('time')
+    day = to.get('day', 0) if isinstance(to, dict) else 0
     now = time.time()
 
-    # --- сон поверх любого состояния ---
     if _s['sleeping']:
         if data.get('woke_up') or data.get('wake_done'):
             _s['sleeping'] = False
@@ -399,19 +457,15 @@ def tick(ctx):
     if 12000 <= t <= 23459:
         return _night_flow(ctx, pos, t)
 
-    # --- утренний цикл: раз в игровые сутки, но не сразу после респавна ---
     if (t < _cfg(ctx, 'MORNING_END', 6000)
-            and _s['last_cycle_day'] != day
-            and not _s['fresh_spawn']
+            and _s['last_cycle_day'] != day and not _s['fresh_spawn']
             and _s['state'] not in ('CHEST_SCAN', 'FIND_VILLAGER', 'DEPOSIT_EMERALDS')):
         _start_morning(ctx, day)
 
     st = _s['state']
-
     if st == 'START':
         _s['state'] = 'GO_TO_POINT'
         return {'action': 'WAIT', 'ms': 200, 'reason': 'TRADER_START'}
-
     if st == 'GO_TO_POINT':
         point = _cfg(ctx, 'DAY_POINT')
         if not point:
@@ -421,19 +475,13 @@ def tick(ctx):
             _s['state'] = 'AT_POINT'
             return {'action': 'WAIT', 'ms': 300, 'reason': 'AT_DAY_POINT'}
         return ctx['go_to'](point, 'GO_TO_DAY_POINT')
-
     if st == 'AT_POINT':
         return _tasks_tick(ctx, pos, data)
-
     if st == 'CHEST_SCAN':
         return _scan_tick(ctx, pos, data)
-
     if st == 'FIND_VILLAGER':
         return _villager_tick(ctx, pos, data)
-
     if st == 'DEPOSIT_EMERALDS':
         return _deposit_tick(ctx, pos, data)
-
-    # CYCLE_DONE
     _s['state'] = 'GO_TO_POINT'
     return {'action': 'WAIT', 'ms': 300, 'reason': 'CYCLE_COMPLETE'}

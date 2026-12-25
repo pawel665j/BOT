@@ -187,6 +187,7 @@ _COMMAND_FEEDBACK_FIELDS = {
 	'CHEST_WITHDRAW': (('chest_withdraw', None), ('chest_error', None)),
 	'CHEST_DEPOSIT': (('chest_deposit', None), ('chest_error', None)),
 	'CHEST_CLOSE': (('chest_open', False),),
+	'COLLECT': (('collect_done', None), ('collect_error', None)),
 }
 
 # === КЭШ БЛОКОВ ===
@@ -719,9 +720,9 @@ def think(data):
 			"on_fire": data.get('on_fire', False),
 			"in_lava": data.get('in_lava', False),
 			"suffocating": data.get('suffocating', False),
+			"world_map": world_map,
 			"route_in_progress": data.get('route_in_progress', False),
-			"moving": data.get('moving', False),
-			"world_map": world_map
+			"moving": data.get('moving', False)
 		}
 		
 		module_name, cmd = select_best_module(state, time_of_day)
