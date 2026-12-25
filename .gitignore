@@ -1,0 +1,11 @@
+# Hidden directories
+.gigacode/
+.gigaide/
+.idea/
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
