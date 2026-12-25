@@ -181,11 +181,7 @@ def can_stand_at(world_map, x, y, z, allow_unknown=True):
         if is_solid(head) or is_dangerous(head[0]) or is_water(head[0]):
             return False
     
-    head2 = world_map.get_block(ix, iy + 2, iz)
-    if head2 is not None:
-        if is_solid(head2) or is_dangerous(head2[0]) or is_water(head2[0]):
-            return False
-            
+    # Removed: head2 check — 1.8 block height is enough (feet + head)
     return True
 
 def get_neighbors(world_map, x, y, z):

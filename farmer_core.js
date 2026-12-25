@@ -92,6 +92,7 @@ let lastPythonResponse = 0;  // Timestamp последнего ответа от
 let pythonWatchdogTimer = null;
 let jsFallbackMode = false;  // true = JS берёт управление
 let pythonStartTime = 0;  // Время запуска Python
+let watchdogTimer = null;
 
 const WATCHDOG_TIMEOUT_MS = 20000;  // Увеличили до 20 сек для меньшего fallback
 const WATCHDOG_GRACE_PERIOD_MS = 2000;  // Первые 2 секунды после запуска — не срабатывать
@@ -163,10 +164,12 @@ bot.on('end', (reason) => {
 
 // Обработка урона — отправляем в Python для обновления Risk Map
 // Авто-респawn при критическом здоровье (чтобы не застрять в бесконечной петле)
+let lastHealth = 20;
 bot.on('health', () => {
-    if (bot.health < 20) {
+    if (bot.health < lastHealth) {
         sendState({ damage_taken: true }, true);
     }
+    lastHealth = bot.health;
     if (bot.health < 1.5 && bot.health > 0) {
         console.log('[JS] Health critical, auto-respawning...');
         bot.chat('/kill');
@@ -234,8 +237,9 @@ function startPython() {
         setTimeout(() => startPython(), 5000);
     });
 
-    // Watchdog: проверяем каждые 2000 мс
-    setInterval(() => {
+    // Watchdog: проверяем каждые 2000 мс (один таймер, без утечки)
+    if (watchdogTimer) clearInterval(watchdogTimer);
+    watchdogTimer = setInterval(() => {
         if (!pythonProcess || pythonProcess.killed) return;
         
         const now = Date.now();
@@ -550,7 +554,7 @@ async function handlePythonCommand(cmd) {
 
         case 'CRAFT': {
             const itemName = cmd.item;
-            const count = Math.max(1, parseInt(cmd.count, 10) || 1);
+            const count = Math.max(1, parseInt(cmd.count ?? cmd.amount, 10) || 1);
             console.log(`[JS] Crafting ${itemName} x${count}`);
             routeInProgress = false;
             stopMoving();
@@ -856,11 +860,11 @@ async function executeNextStep() {
     }
     // Увеличиваем дальность поиска пути для джунглей
     defaultMove.maxDropDown = 2;
-    defaultMove.allow1by1 = false;  // Не застревать в 1x1 туннелях
+    defaultMove.allow1by1towers = false;
     bot.pathfinder.setMovements(defaultMove);
     
     try {
-        await bot.pathfinder.goto(new goals.GoalBlock(step.x, step.y, step.z));
+        await bot.pathfinder.goto(new goals.GoalNear(step.x, step.y, step.z, 1));
         console.log(`[JS] Arrived at ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
         if (routeIndex >= currentRoute.length) {
             sendState({}, true);
@@ -957,7 +961,8 @@ async function sendState(extra = {}, force = false) {
                 name: entity.name || 'unknown',
                 type: entity.type, // 'mob', 'player' и т.д.
                 pos: { x: entity.position.x, y: entity.position.y, z: entity.position.z },
-                health: entity.health
+                health: entity.health,
+                itemName: entity.getDroppedItem ? ((entity.getDroppedItem() || {}).name || null) : null
             });
         }
 
@@ -980,7 +985,10 @@ async function sendState(extra = {}, force = false) {
             chunks: null,
             moving: isMoving,
             route_in_progress: routeInProgress || bot.pathfinder.isMoving(),
-            stuck: stuckTime > 2000
+            stuck: stuckTime > 2000,
+            on_fire: !!(bot.entity.metadata && (bot.entity.metadata[0] & 1)),
+            in_lava: (bot.blockAt(bot.entity.position.floored()) || {}).name === 'lava',
+            falling: !bot.entity.onGround && !!bot.entity.velocity && bot.entity.velocity.y < -0.1
         };
 
         if (extra) Object.assign(state, extra);

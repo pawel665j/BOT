@@ -728,6 +728,8 @@ if __name__ == "__main__":
 				continue
 			data = json.loads(line.strip())
 			result = think(data)
+			if isinstance(result, str):
+				result = {"action": result}
 			if result is not None:
 				LAST_COMMAND = result
 				LAST_COMMAND_TIME = time.time()
