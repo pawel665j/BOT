@@ -489,5 +489,7 @@ def tick(ctx):
         return _villager_tick(ctx, pos, data)
     if st == 'DEPOSIT_EMERALDS':
         return _deposit_tick(ctx, pos, data)
+    # ПУНКТ 8: дебаг трейдера
+    print(f"[DBG] trader state={_s['state']} phase={_s.get('phase')} current={_s.get('current')} shelter={shelter.is_in_shelter()}", file=sys.stderr)
     _s['state'] = 'GO_TO_POINT'
     return {'action': 'WAIT', 'ms': 300, 'reason': 'CYCLE_COMPLETE'}

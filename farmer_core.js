@@ -400,7 +400,7 @@ async function handlePythonCommand(cmd) {
                 console.log('[JS] Already moving, ignoring new ROUTE');
                 break;
             }
-            console.log(`[JS] ROUTE to ${cmd.steps.length} steps: ${JSON.stringify(cmd.steps[0])}`);
+            console.log(`[JS] ROUTE to ${cmd.steps.length} steps: ${JSON.stringify(cmd.steps[0])} reason=${cmd.reason || 'none'}`);
             currentRoute = cmd.steps;
             routeIndex = 0;
             isStuck = false;
@@ -948,6 +948,12 @@ async function executeNextStep() {
             const tb = bot.blockAt(new Vec3(Math.floor(step.x), Math.floor(step.y), Math.floor(step.z)));
             const tbBelow = bot.blockAt(new Vec3(Math.floor(step.x), Math.floor(step.y) - 1, Math.floor(step.z)));
             console.log(`[JS] failed step block=${tb ? tb.name : 'null'} below=${tbBelow ? tbBelow.name : 'null'}`);
+            const p = bot.entity.position.floored();
+            const around = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dz]) => {
+                const b = bot.blockAt(p.offset(dx, 0, dz));
+                return `${dx},${dz}:${b ? b.name : 'null'}`;
+            }).join(' ');
+            console.log(`[JS] around feet: ${around}`);
             try { bot.pathfinder.setGoal(null); } catch (e) {}
             try { bot.pathfinder.stop(); } catch (e) {}
             isStuck = true;
