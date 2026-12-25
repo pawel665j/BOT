@@ -3,13 +3,23 @@ const { Vec3 } = require('vec3');
 const { spawn } = require('child_process');
 const { pathfinder, Movements, goals } = require('mineflayer-pathfinder');
 
-const CONFIG = {
-    host: 'localhost',
-    port: 25255,
-    username: 'SmartAgent',
-    auth: 'offline',
-    version: '1.21.4'
-};
+const CONFIG = (() => {
+    const defaults = { host: 'localhost', port: 25255, username: 'SmartAgent', auth: 'offline', version: '1.21.4' };
+    try {
+        const raw = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'config.json'), 'utf8'));
+        const s = raw.SERVER || {};
+        return {
+            host: s.host || defaults.host,
+            port: parseInt(s.port, 10) || defaults.port,
+            username: s.username || defaults.username,
+            auth: s.auth || defaults.auth,
+            version: s.version ?? defaults.version
+        };
+    } catch (e) {
+        console.warn('[JS] config.json SERVER not read, using defaults:', e.message);
+        return defaults;
+    }
+})();
 
 const VISION = {
     radiusX: 8,    // Компактный радиус для снижения нагрузки на core

@@ -1,4 +1,11 @@
 {
+  "SERVER": {
+    "host": "localhost",
+    "port": 25255,
+    "username": "SmartAgent",
+    "auth": "offline",
+    "version": "1.21.4"
+  },
   "CHESTS": {
     "supply": { "x": -13, "y": 68, "z": 2 },
     "harvest": { "x": -8, "y": 68, "z": 1 },
