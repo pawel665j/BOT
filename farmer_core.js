@@ -945,6 +945,9 @@ async function executeNextStep() {
         } catch (err) {
             if (myGen !== routeGen) { isMoving = false; return; }
             console.log(`[JS] Pathfinding failed: ${err.message}`);
+            const tb = bot.blockAt(new Vec3(Math.floor(step.x), Math.floor(step.y), Math.floor(step.z)));
+            const tbBelow = bot.blockAt(new Vec3(Math.floor(step.x), Math.floor(step.y) - 1, Math.floor(step.z)));
+            console.log(`[JS] failed step block=${tb ? tb.name : 'null'} below=${tbBelow ? tbBelow.name : 'null'}`);
             try { bot.pathfinder.setGoal(null); } catch (e) {}
             try { bot.pathfinder.stop(); } catch (e) {}
             isStuck = true;

@@ -336,16 +336,34 @@ def go_to(target, reason):
 	route = build_route(world_map, pos, target, max_steps=50, blocked_positions=BLOCKED_POSITIONS_SET)
 	if route:
 		return {"action": "ROUTE", "steps": route, "reason": reason}
-	blind = build_blind_route(world_map, pos, target, blocked=False, max_dist=20)
+	blind = build_blind_route(world_map, pos, target, blocked=False, max_dist=20,
+							  blocked_positions=BLOCKED_POSITIONS_SET)
 	if blind:
 		return {"action": "ROUTE", "steps": blind, "reason": f"BLIND_{reason}"}
+
+	# ПУНКТ 7: целый соседний standable шаг вместо дробного leap'а, уважая баны
+	from pathfinding.pathfinder import _find_stand_y
 	dx = target['x'] - pos['x'] if isinstance(target, dict) else target[0] - pos['x']
 	dz = target['z'] - pos['z'] if isinstance(target, dict) else target[2] - pos['z']
 	dist = (dx**2 + dz**2)**0.5
 	if dist > 0.5:
-		step_x = pos['x'] + (dx / dist) * 3
-		step_z = pos['z'] + (dz / dist) * 3
-		return {"action": "ROUTE", "steps": [{"x": step_x, "y": pos['y'], "z": step_z}], "reason": f"FALLBACK_{reason}"}
+		bx, bz = block_coord(pos['x']), block_coord(pos['z'])
+		ndx = 1 if dx > 0.5 else (-1 if dx < -0.5 else 0)
+		ndz = 1 if dz > 0.5 else (-1 if dz < -0.5 else 0)
+		# основной курс + обходы сбоку + назад
+		cands = [(ndx, ndz), (ndx, 0), (0, ndz), (ndz, -ndx), (-ndz, ndx), (-ndx, 0), (0, -ndz)]
+		for ox, oz in cands:
+			if ox == 0 and oz == 0:
+				continue
+			cx, cz = bx + ox, bz + oz
+			cy = _find_stand_y(world_map, pos['x'], pos['y'], pos['z'], cx, cz,
+							   max_descent=3, allow_climb=True)
+			if cy is None:
+				continue
+			if (cx, cy, cz) in BLOCKED_POSITIONS_SET:
+				continue
+			return {"action": "ROUTE", "steps": [{"x": cx, "y": cy, "z": cz}],
+					"reason": f"FALLBACK_{reason}"}
 	return {"action": "WAIT", "ms": 1000, "reason": f"NO_PATH_{reason}"}
 
 # === ПРИОРИТЕТЫ ===
