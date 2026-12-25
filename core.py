@@ -570,13 +570,13 @@ def think(data):
 				cmd = survival_execute(state, world_map)
 				if cmd:
 					return cmd
-			return trader.tick({
-				'data': data, 'pos': pos, 'time': time_of_day,
-				'inventory': INVENTORY, 'chest_open': CHEST_OPEN, 'chest_items': CHEST_ITEMS,
-				'world_map': world_map, 'config': TRADING,
-				'go_to': go_to, 'is_close': is_close,
-				'memory': _memory, 'save_memory': save_memory,
-			})
+		return trader.tick({
+			'data': data, 'pos': pos, 'time': time_of_day,
+			'inventory': INVENTORY, 'chest_open': CHEST_OPEN, 'chest_items': CHEST_ITEMS,
+			'world_map': world_map, 'config': TRADING,
+			'go_to': go_to, 'is_close': is_close,
+			'memory': _memory, 'save_memory': save_memory,
+		})
 
 	# === FARMING MODE ===
 	if BOT_MODE == 'farming':
