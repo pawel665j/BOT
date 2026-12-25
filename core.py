@@ -579,6 +579,12 @@ def think(data):
 				if cmd and (cmd.get('action') == 'EAT' or not focus) and time.time() - LAST_INTERRUPT > 3.0:
 					LAST_INTERRUPT = time.time()
 					return cmd
+
+		# ПУНКТ 3: бот ещё идёт по текущему маршруту — не перерешаем и не мешаем.
+		# Именно CONTINUE, а не WAIT: WAIT (пункт 2) убил бы живой goto.
+		if route_in_progress and not stuck_flag:
+			return {"action": "CONTINUE", "reason": "ROUTE_IN_PROGRESS"}
+
 		return trader.tick({
 			'data': data, 'pos': pos, 'time': time_of_day,
 			'inventory': INVENTORY, 'chest_open': CHEST_OPEN, 'chest_items': CHEST_ITEMS,

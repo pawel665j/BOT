@@ -419,6 +419,12 @@ async function handlePythonCommand(cmd) {
             stopMoving();            // теперь реально гасит pathfinder
             break;
 
+        case 'CONTINUE':
+            // ПУНКТ 3: бот ещё идёт по текущему маршруту — ничего не трогаем.
+            // Ни stopMoving, ни routeGen++, ни сброса routeInProgress.
+            // Просто держим stdout живым, чтобы watchdog не считал Python молчащим.
+            break;
+
         case 'JUMP': {
             const duration = Math.max(100, Math.min(cmd.ms || 500, 2000));
             console.log(`[JS] Jump command received (duration=${duration}ms, forward=${!!cmd.forward})`);
