@@ -207,9 +207,13 @@ def _resolve_block_id(block_id_raw):
 				_resolve_block_id._id_map = {}
 		id_map = getattr(_resolve_block_id, '_id_map', {})
 		bid = id_map.get(block_id_raw, 0)
+		if block_id_raw not in id_map and block_id_raw != 'air':
+			if not hasattr(_resolve_block_id, '_unknown'):
+				_resolve_block_id._unknown = set()
+			if block_id_raw not in _resolve_block_id._unknown:
+				_resolve_block_id._unknown.add(block_id_raw)
+				print(f"[CORE] Unknown block '{block_id_raw}' -> air; add to block_ids.json", file=sys.stderr)
 		_block_id_cache[block_id_raw] = bid
-		if bid == 0:
-			print(f"[CORE] Unknown block name: {block_id_raw}", file=sys.stderr)
 		return bid
 	return 0
 

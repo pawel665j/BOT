@@ -25,18 +25,10 @@
     "RESOURCES": ["wheat", "carrot", "potato", "paper", "rotten_flesh"],
     "TAKE_PER_CHEST": 64,
     "TRADE_BATCH": 64,
-    "SCAN": {
-      "START": { "x": 100, "y": 64, "z": -198 },
-      "RADIUS": 24,
-      "MAX_CHESTS": 40
-    },
-    "EMERALD_CHEST": { "x": 102, "y": 64, "z": -199 },
-    "BED": { "x": 105, "y": 64, "z": -195 },
+    "CHEST_RADIUS": 32,
     "VILLAGER_RADIUS": 32,
     "MORNING_END": 6000,
-    "TASKS": [
-      { "type": "farm", "FIELD": { "x_min": 98, "x_max": 104, "y": 64, "z_min": -204, "z_max": -198 }, "SEEDS_KEEP": 10 },
-      { "type": "idle" }
-    ]
+    "MAX_CHESTS": 60,
+    "TASKS": [ { "type": "idle" } ]
   }
 }
