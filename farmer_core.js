@@ -1028,23 +1028,30 @@ async function sendState(extra = {}, force = false) {
         const inventory = {};
         bot.inventory.items().forEach(item => { inventory[item.name] = (inventory[item.name] || 0) + item.count; });
 
-        // Собираем данные о существах вокруг
+        // ПУНКТ 6: только ближние и полезные сущности — режем 22KB до <16KB
         const entities = [];
+        const r2 = (v) => Math.round(v * 100) / 100;
         for (const entity of Object.values(bot.entities)) {
+            if (!entity || !entity.position || entity.id === bot.entity.id) continue;
+            const t = entity.type;
+            // только мобы/игроки/предметы; орбы, рамки, стойки, стрелы — в топку
+            if (t !== 'mob' && t !== 'player' && t !== 'item' && entity.name !== 'item') continue;
+            if (entity.position.distanceTo(pos) > 32) continue; // VILLAGER_RADIUS / CHEST_RADIUS
             entities.push({
                 id: entity.id,
                 name: entity.name || 'unknown',
-                type: entity.type, // 'mob', 'player' и т.д.
-                pos: { x: entity.position.x, y: entity.position.y, z: entity.position.z },
+                type: t,
+                pos: { x: r2(entity.position.x), y: r2(entity.position.y), z: r2(entity.position.z) },
                 health: entity.health,
                 itemName: entity.getDroppedItem ? ((entity.getDroppedItem() || {}).name || null) : null
             });
+            if (entities.length >= 48) break; // кап с запасом
         }
 
         // Карта отправляется отдельно через sendMapOnly / sendFullMapUpdate,
         // чтобы не дублировать трафик в sendState
         const scanIds = getTradeScanIds();
-        const chestsNear = scanIds ? bot.findBlocks({ matching: scanIds.chest, maxDistance: 32, count: 64 }).map(p => ({ x: p.x, y: p.y, z: p.z })) : [];
+        const chestsNear = scanIds ? bot.findBlocks({ matching: scanIds.chest, maxDistance: 32, count: 32 }).map(p => ({ x: p.x, y: p.y, z: p.z })) : [];
         const bedsNear = scanIds ? bot.findBlocks({ matching: scanIds.beds, maxDistance: 32, count: 8 }).map(p => ({ x: p.x, y: p.y, z: p.z })) : [];
 
         const state = {
