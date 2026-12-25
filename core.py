@@ -333,6 +333,17 @@ def is_close(p1, p2, dist=2.5):
 	return abs(p1['x'] - p2['x']) < dist and abs(p1['z'] - p2['z']) < dist and abs(p1['y'] - p2['y']) < dist
 
 def go_to(target, reason):
+	tx = target['x'] if isinstance(target, dict) else target[0]
+	ty = target['y'] if isinstance(target, dict) else target[1]
+	tz = target['z'] if isinstance(target, dict) else target[2]
+	far = ((tx - pos['x'])**2 + (tz - pos['z'])**2)**0.5
+
+	# ПУНКТ 9: цель за горизонтом локальной карты — отдаём JS-pathfinder'у.
+	# Локальный A* (margin 16, 500мс) её всё равно не найдёт, только жжёт CPU.
+	if far > 32:
+		return {"action": "TRAVEL", "x": tx, "y": ty, "z": tz,
+				"reason": f"TRAVEL_{reason}"}
+
 	route = build_route(world_map, pos, target, max_steps=50, blocked_positions=BLOCKED_POSITIONS_SET)
 	if route:
 		return {"action": "ROUTE", "steps": route, "reason": reason}

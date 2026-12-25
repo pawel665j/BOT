@@ -120,6 +120,10 @@ let currentChest = null;
 let routeInProgress = false;
 let routeGen = 0; // ПУНКТ 2: поколение маршрута — отменённый goto не влияет на новый
 let stepInFlight = false; // ПУНКТ 5: защита от двойного goto
+let travelTarget = null;      // ПУНКТ 9: конечная цель дальнего перехода
+let travelInFlight = false;
+const TRAVEL_SEGMENT = 48;        // блоков на сегмент
+const TRAVEL_SEG_TIMEOUT = 45000; // мс на сегмент
 let stdinBackpressure = false;
 
 // Состояние для последовательности действий
@@ -376,6 +380,7 @@ async function handlePythonCommand(cmd) {
     // REPLAN может приходить как строка "REPLAN" или как объект {action:"REPLAN"}
     if (cmd === 'REPLAN' || (cmd && typeof cmd === 'object' && cmd.action === 'REPLAN')) {
         console.log('[JS] REPLAN received, reset route and forcing state update');
+        travelTarget = null;
         routeGen++;
         stopMoving();
         currentRoute = [];
@@ -410,6 +415,25 @@ async function handlePythonCommand(cmd) {
             stopMoving();
             setTimeout(() => executeNextStep(), 100);
             break;
+
+        case 'TRAVEL': {
+            if (routeInProgress || isMoving) {
+                console.log('[JS] Already moving, ignoring TRAVEL');
+                break;
+            }
+            console.log(`[JS] TRAVEL to ${cmd.x},${cmd.y},${cmd.z} reason=${cmd.reason || 'none'}`);
+            routeGen++;
+            travelTarget = null;
+            stopMoving();
+            currentRoute = [];
+            routeIndex = 0;
+            isStuck = false;
+            stuckTime = 0;
+            routeInProgress = true;
+            travelTarget = { x: cmd.x, y: cmd.y, z: cmd.z };
+            setTimeout(() => travelNextSegment(), 100);
+            break;
+        }
 
         case 'WAIT':
             console.log(`[JS] Wait ${cmd.ms}ms (reason: ${cmd.reason || 'none'})`);
@@ -972,6 +996,67 @@ async function executeNextStep() {
         }
     } finally {
         stepInFlight = false;
+    }
+}
+
+/**
+ * TRAVEL — дальние переходы сегментами по TRAVEL_SEGMENT блоков
+ */
+async function travelNextSegment() {
+    if (travelInFlight) return;
+    if (!travelTarget) { routeInProgress = false; return; }
+
+    travelInFlight = true;
+    const myGen = routeGen;
+    try {
+        const p = bot.entity.position;
+        const dx = travelTarget.x - p.x, dy = travelTarget.y - p.y, dz = travelTarget.z - p.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+
+        if (dist <= 3) {
+            console.log('[JS] TRAVEL arrived at destination');
+            travelTarget = null;
+            routeInProgress = false;
+            isMoving = false;
+            stopMoving();
+            sendState({ travel_done: true }, true);
+            return;
+        }
+
+        // промежуточная точка: не дальше TRAVEL_SEGMENT блоков по прямой к цели
+        const k = Math.min(1, TRAVEL_SEGMENT / dist);
+        const wx = Math.floor(p.x + dx * k);
+        const wy = Math.floor(p.y + dy * k);
+        const wz = Math.floor(p.z + dz * k);
+
+        const mv = new Movements(bot);
+        mv.maxDropDown = 3;
+        mv.allow1by1towers = false;
+        mv.canDig = false; // не гриферим мир
+        bot.pathfinder.setMovements(mv);
+
+        console.log(`[JS] TRAVEL segment → ${wx},${wy},${wz} (осталось ${dist.toFixed(0)} блоков)`);
+        isMoving = true;
+        stuckTime = 0;
+
+        await gotoWithTimeout(new goals.GoalNear(wx, wy, wz, 2), TRAVEL_SEG_TIMEOUT);
+        if (myGen !== routeGen) return;
+        isMoving = false;
+        sendState({}, true);
+        setTimeout(() => travelNextSegment(), 100);
+    } catch (err) {
+        if (myGen !== routeGen) { isMoving = false; return; }
+        console.log(`[JS] TRAVEL segment failed: ${err.message}`);
+        isMoving = false;
+        routeInProgress = false;
+        const p = bot.entity.position;
+        travelTarget = null;
+        sendState({
+            stuck: true, route_in_progress: false, travel_error: err.message,
+            stuck_target: { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) }
+        }, true);
+    } finally {
+        travelInFlight = false;
     }
 }
 
