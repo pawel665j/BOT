@@ -334,7 +334,7 @@ def build_route(world_map, bot_pos, target_pos, max_steps=20, blocked_positions=
         return None
 
     # Проверяем: не слишком ли высокий маршрут?
-    max_y_diff = 3
+    max_y_diff = 8
     for i, (x, y, z) in enumerate(path):
         if abs(y - start[1]) > max_y_diff:
             # Слишком высоко — бот не допрыгнет

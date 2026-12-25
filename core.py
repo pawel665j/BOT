@@ -207,6 +207,8 @@ def _resolve_block_id(block_id_raw):
 		id_map = getattr(_resolve_block_id, '_id_map', {})
 		bid = id_map.get(block_id_raw, 0)
 		_block_id_cache[block_id_raw] = bid
+		if bid == 0:
+			print(f"[CORE] Unknown block name: {block_id_raw}", file=sys.stderr)
 		return bid
 	return 0
 
@@ -489,8 +491,9 @@ def think(data):
 	if data.get('reset_shelter', False):
 		reset_shelter()
 		print("[CORE] Shelter state reset (death/respawn)", file=sys.stderr)
-		_memory["death_count"] = _memory.get("death_count", 0) + 1
-		save_memory()
+		if data.get('death_count') is not None:
+			_memory["death_count"] = _memory.get("death_count", 0) + 1
+			save_memory()
 	
 	# Обработка ошибки DIG
 	dig_error = data.get('dig_error', False)
@@ -716,6 +719,8 @@ def think(data):
 			"on_fire": data.get('on_fire', False),
 			"in_lava": data.get('in_lava', False),
 			"suffocating": data.get('suffocating', False),
+			"route_in_progress": data.get('route_in_progress', False),
+			"moving": data.get('moving', False),
 			"world_map": world_map
 		}
 		

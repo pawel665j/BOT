@@ -184,17 +184,7 @@ def execute(state, world_map):
             "face": 1,
             "reason": "Placing torch for light"
         }
-    
-    # === WITHDRAW: берём еду/оружие/инструменты/ресурсы из сундука если нужно ===
-    inventory = state.get("inventory", {})
-    has_weapon = any(w in inventory for w in ["wooden_sword", "stone_sword", "iron_sword", "diamond_sword",
-                                               "wooden_axe", "stone_axe", "iron_axe", "diamond_axe"])
-    has_food = any(knowledge.is_food(item) for item in inventory)
-    has_tools = any(t in inventory for t in ["wooden_hoe", "stone_hoe", "iron_hoe", "wooden_shovel", "stone_shovel", "iron_shovel"])
-    has_resources = any(r in inventory for r in ["torch", "stick", "oak_log", "spruce_log", "birch_log", "jungle_log", "oak_planks"])
-    
-    need_chest = not has_weapon or not has_food or not has_tools or not has_resources
-    
+
     # Если нужно взять вещи из сундука
     if need_chest and _withdraw_state["phase"] is not None:
         # Продолжаем процесс снятия

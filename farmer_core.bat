@@ -1,5 +1,8 @@
 @echo off
 cd /d S:\BOT
 
+:loop
 node farmer_core.js
-pause
+echo [BOT] exited, restart in 5s...
+timeout /t 5 /nobreak >nul
+goto loop
