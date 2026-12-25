@@ -412,7 +412,6 @@ def _tasks_tick(ctx, pos, data):
         return pk
     tasks = _cfg(ctx, 'TASKS') or [{'type': 'idle'}]
     task = tasks[_s['tasks_idx'] % len(tasks)]
-    _s['tasks_idx'] += 1
     if task.get('type') == 'farm' and task.get('FIELD'):
         from modules import farmer
         act = farmer.pick_next_farming_action(
@@ -429,7 +428,8 @@ def _tasks_tick(ctx, pos, data):
                 return ctx['go_to'](act['target'], act['reason'])
             if a in ('PLACE', 'EQUIP', 'WAIT'):
                 return act
-        return {'action': 'WAIT', 'ms': 2000, 'reason': 'FARM_NO_WORK'}
+        _s['tasks_idx'] += 1
+        return {'action': 'WAIT', 'ms': 1000, 'reason': 'FARM_DONE_NEXT'}
     return {'action': 'WAIT', 'ms': 4000, 'reason': 'IDLE_AT_POINT'}
 
 

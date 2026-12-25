@@ -175,13 +175,14 @@ def get_reflex_command(state):
             dist = _dist(pos, entity.get("pos", {}))
             
             if dist < PANIC_DISTANCE:
-                # Крипер в 3 блоках → бежим в случайную сторону
-                import random
-                angle = random.uniform(0, 6.28)
-                return {"action": "ROUTE", 
-                        "steps": [{"x": pos["x"] + math.cos(angle) * 5, 
-                                  "y": pos["y"], 
-                                  "z": pos["z"] + math.sin(angle) * 5}],
+                # Бежим ПРЯМО ОТ врага (без случайного дрожания)
+                dx = pos["x"] - entity["pos"]["x"]
+                dz = pos["z"] - entity["pos"]["z"]
+                mag = math.sqrt(dx*dx + dz*dz) or 1
+                return {"action": "ROUTE",
+                        "steps": [{"x": pos["x"] + (dx/mag)*8,
+                                  "y": pos["y"],
+                                  "z": pos["z"] + (dz/mag)*8}],
                         "reason": "REFLEX: Panic flee from hostile"}
             
             if dist < FLEE_DISTANCE:

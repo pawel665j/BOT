@@ -167,6 +167,7 @@ CHEST_ITEMS = {}
 
 LAST_COMMAND = None
 LAST_COMMAND_TIME = 0
+LAST_INTERRUPT = 0
 LAST_CHEST_OPEN_TIME = 0
 RECENT_ACTIONS = {}
 
@@ -306,7 +307,9 @@ def is_stuck(bot_pos, current_cmd_type, current_reason=None):
 		LAST_BOT_POS = (bot_pos['x'], bot_pos['y'], bot_pos['z'])
 		STUCK_COUNT = 0
 		return False
-	if current_cmd_type in ('WAIT', 'DIG', 'PLACE', 'EQUIP'):
+	if current_cmd_type in ('WAIT', 'DIG', 'PLACE', 'EQUIP', 'EAT', 'CRAFT', 'USE', 'ATTACK',
+		'CHEST_OPEN', 'CHEST_WITHDRAW', 'CHEST_DEPOSIT', 'CHEST_CLOSE',
+		'VILLAGER_TRADE', 'SLEEP', 'WAKE', 'COLLECT'):
 		LAST_BOT_POS = (bot_pos['x'], bot_pos['y'], bot_pos['z'])
 		STUCK_COUNT = 0
 		return False
@@ -452,7 +455,7 @@ def select_best_module(state, time_of_day):
 
 def think(data):
 	global STATE, CURRENT_TARGET, CONSECUTIVE_STUCK, BLOCKED_POSITIONS_SET
-	global CHEST_OPEN, CHEST_ITEMS, LAST_COMMAND, LAST_COMMAND_TIME
+	global CHEST_OPEN, CHEST_ITEMS, LAST_COMMAND, LAST_COMMAND_TIME, LAST_INTERRUPT
 	global RECENT_ACTIONS, LAST_CHEST_OPEN_TIME, pos, PENDING_COMMAND, PENDING_SENT_TIME
 	
 	# Обработка успешного DIG (всегда, даже если map_only)
@@ -537,7 +540,7 @@ def think(data):
 		last_reason = LAST_COMMAND.get('reason')
 	
 	# Обработка застревания
-	if stuck_flag or is_stuck(pos, last_cmd_type, last_reason):
+	if stuck_flag or (is_stuck(pos, last_cmd_type, last_reason) and not route_in_progress):
 		CONSECUTIVE_STUCK += 1
 		key = (block_coord(pos['x']), block_coord(pos['y']), block_coord(pos['z']))
 		BLOCKED_POSITIONS_SET.add(key)
@@ -562,13 +565,19 @@ def think(data):
 			"world_map": world_map,
 		}
 		night = 12000 <= time_of_day <= 23459
+		focus = bool((TRADING or {}).get('FOCUS', False))
 		if not night and not is_in_shelter():
 			reflex = get_reflex_command(state)
 			if reflex:
-				return reflex
+				r = str(reflex.get('reason', '')).lower()
+				critical = ('lava' in r or 'fire' in r or 'suffocat' in r or data.get('health', 20) < 6)
+				if critical or (not focus and time.time() - LAST_INTERRUPT > 3.0):
+					LAST_INTERRUPT = time.time()
+					return reflex
 			if data.get('health', 20) < 15 or data.get('food', 20) <= 16:
 				cmd = survival_execute(state, world_map)
-				if cmd:
+				if cmd and (cmd.get('action') == 'EAT' or not focus) and time.time() - LAST_INTERRUPT > 3.0:
+					LAST_INTERRUPT = time.time()
 					return cmd
 		return trader.tick({
 			'data': data, 'pos': pos, 'time': time_of_day,

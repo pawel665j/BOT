@@ -29,6 +29,7 @@
     "VILLAGER_RADIUS": 32,
     "MORNING_END": 6000,
     "MAX_CHESTS": 60,
-    "TASKS": [ { "type": "idle" } ]
+    "TASKS": [ { "type": "idle" } ],
+    "FOCUS": true
   }
 }
