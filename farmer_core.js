@@ -951,10 +951,10 @@ async function executeNextStep() {
         const id = bot.registry.blocksByName[blockName]?.id;
         if (id) defaultMove.blocksCantBreak.delete(id);
     }
-    defaultMove.canDig = true;
-    defaultMove.allow1by1towers = true;   // разрешаем столб из блоков для вылезания
+    defaultMove.canDig = false;          // НЕТ кирки → не планируем пути через камень
+    defaultMove.allow1by1towers = true;  // столб вверх, если в инвентаре есть блоки
     defaultMove.maxDropDown = 3;
-    // блоки для столба/мостика — только те, что реально есть в инвентаре
+    // блоки для столба — только те, что реально лежат в инвентаре
     defaultMove.scafoldingBlocks = [];
     for (const it of bot.inventory.items()) {
         if (['dirt','cobblestone','cobbled_deepslate','stone','netherrack','oak_planks'].includes(it.name)) {
@@ -965,9 +965,7 @@ async function executeNextStep() {
     bot.pathfinder.setMovements(defaultMove);
 
     const stepDist = bot.entity.position.distanceTo(new Vec3(step.x, step.y, step.z));
-    const hasPick = bot.inventory.items().some(i => i.name.endsWith('_pickaxe'));
-    const perBlock = hasPick ? 1500 : 9000;          // кирка ~0.6с/блок, рука 7.5с/блок
-    const stepTimeout = Math.min(60000, 6000 + Math.ceil(stepDist) * perBlock);
+    const stepTimeout = Math.min(15000, STEP_TIMEOUT_MS + Math.ceil(stepDist) * 1000);
 
     // ПУНКТ 8: GoalBlock для целых координат — убивает фальшивый «Arrived»
     const isIntStep = Number.isInteger(step.x) && Number.isInteger(step.y) && Number.isInteger(step.z);
