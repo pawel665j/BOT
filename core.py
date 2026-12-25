@@ -784,8 +784,13 @@ if __name__ == "__main__":
 			if not line:
 				time.sleep(0.1)
 				continue
+			t0 = time.time()
 			data = json.loads(line.strip())
 			result = think(data)
+			dt = (time.time() - t0) * 1000
+			if dt > 150:
+				act = result.get('action') if isinstance(result, dict) else result
+				print(f"[PERF] think {dt:.0f}ms -> {act}", file=sys.stderr)
 			if isinstance(result, str):
 				result = {"action": result}
 			if result is not None:

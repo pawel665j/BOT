@@ -119,6 +119,7 @@ let isStuck = false;
 let currentChest = null;
 let routeInProgress = false;
 let routeGen = 0; // ПУНКТ 2: поколение маршрута — отменённый goto не влияет на новый
+let stepInFlight = false; // ПУНКТ 5: защита от двойного goto
 let stdinBackpressure = false;
 
 // Состояние для последовательности действий
@@ -152,7 +153,7 @@ function writeToPython(data, label) {
     const ok = pythonProcess.stdin.write(data);
     if (!ok) {
         stdinBackpressure = true;
-        console.warn(`[JS] stdin backpressure (${label}), draining...`);
+        console.warn(`[JS] stdin backpressure (${label}), ${data.length} bytes, draining...`);
         pythonProcess.stdin.once('drain', () => { stdinBackpressure = false; });
     }
 }
@@ -900,19 +901,21 @@ function gotoWithTimeout(goal, ms) {
 }
 
 async function executeNextStep() {
+    if (stepInFlight) return; // не допускаем двойной goto (watchdog + цепочка)
     if (routeIndex >= currentRoute.length) {
         routeInProgress = false;
         stopMoving();
         return;
     }
-
     if (bot.pathfinder.isMoving()) {
         console.log('[JS] Pathfinder already moving, skipping duplicate call');
         return;
     }
 
-    const myGen = routeGen; // фиксируем поколение текущего маршрута
+    stepInFlight = true;
+    const myGen = routeGen;
     isMoving = true;
+    stuckTime = 0; // свежее окно stuck на КАЖДЫЙ шаг
     const step = currentRoute[routeIndex++];
 
     console.log(`[JS] Pathfinding to ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
@@ -932,35 +935,34 @@ async function executeNextStep() {
     const stepTimeout = Math.min(15000, STEP_TIMEOUT_MS + Math.ceil(stepDist) * 1000);
 
     try {
-        await gotoWithTimeout(new goals.GoalNear(step.x, step.y, step.z, 1), stepTimeout);
-        if (myGen !== routeGen) return; // маршрут отменён/заменён — молча выходим
-        console.log(`[JS] Arrived at ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
-        if (routeIndex >= currentRoute.length) {
-            sendState({}, true);
+        try {
+            await gotoWithTimeout(new goals.GoalNear(step.x, step.y, step.z, 1), stepTimeout);
+            if (myGen !== routeGen) return;
+            console.log(`[JS] Arrived at ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
+            if (routeIndex >= currentRoute.length) {
+                sendState({}, true);
+            }
+        } catch (err) {
+            if (myGen !== routeGen) { isMoving = false; return; }
+            console.log(`[JS] Pathfinding failed: ${err.message}`);
+            try { bot.pathfinder.setGoal(null); } catch (e) {}
+            try { bot.pathfinder.stop(); } catch (e) {}
+            isStuck = true;
+            routeInProgress = false;
+            currentRoute = [];
+            routeIndex = 0;
+            isMoving = false;
+            stuckTime = 0;
+            sendState({ stuck: true, route_in_progress: false, stuck_target: { x: step.x, y: step.y, z: step.z } }, true);
+            return;
         }
-    } catch (err) {
-        if (myGen !== routeGen) { isMoving = false; return; } // это отмена, а не stuck
-        console.log(`[JS] Pathfinding failed: ${err.message}`);
-        try { bot.pathfinder.setGoal(null); } catch (e) {}
-        try { bot.pathfinder.stop(); } catch (e) {}
-        isStuck = true;
-        routeInProgress = false;
-        currentRoute = [];
-        routeIndex = 0;
+        if (myGen !== routeGen) return;
         isMoving = false;
-        stuckTime = 0;
-        sendState({
-            stuck: true,
-            route_in_progress: false,
-            stuck_target: { x: step.x, y: step.y, z: step.z }
-        }, true);
-        return;
-    }
-
-    if (myGen !== routeGen) return;
-    isMoving = false;
-    if (routeInProgress) {
-        setTimeout(() => executeNextStep(), 80);
+        if (routeInProgress) {
+            setTimeout(() => executeNextStep(), 80);
+        }
+    } finally {
+        stepInFlight = false;
     }
 }
 
@@ -1058,7 +1060,7 @@ async function sendState(extra = {}, force = false) {
             chunks: null,
             moving: isMoving,
             route_in_progress: routeInProgress || bot.pathfinder.isMoving(),
-            stuck: stuckTime > 2000,
+            stuck: stuckTime > 5000, // backstop ВЫШЕ goto_timeout (≤15с): не отменяем живой goto раньше таймаута
             on_fire: !!(bot.entity.metadata && (bot.entity.metadata[0] & 1)),
             in_lava: (bot.blockAt(bot.entity.position.floored()) || {}).name === 'lava',
             falling: !bot.entity.onGround && !!bot.entity.velocity && bot.entity.velocity.y < -0.1
