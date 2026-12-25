@@ -23,7 +23,7 @@ NIGHT_START = 13000     # Ночь — мобы спавнятся
 NIGHT_END = 23000       # Конец ночи
 DAWN_END = 1000         # Конец рассвета
 
-SHELTER_DEPTH = 3       # На сколько блоков копаем вниз
+SHELTER_DEPTH = 1       # Глубина норы (1 = просто блок над головой, не закапываем глубоко)
 
 # --- СОСТОЯНИЕ УКРЫТИЯ ---
 _shelter_state = {
@@ -227,12 +227,12 @@ def _handle_exit(state, world_map):
         }
     
     if phase == "exiting":
-        # Поднимаемся на поверхность (копаем вверх или идём по лестнице)
+        # Поднимаемся на поверхность: копаем вверх + ставим блок под ноги для столба
         surface_y = _shelter_state.get("surface_y", int(y) + SHELTER_DEPTH)
         current_y = int(y)
         
         if current_y < surface_y:
-            # Копаем блок над головой чтобы подняться
+            # Сначала копаем блок над головой
             return {
                 "action": "DIG",
                 "x": int(x),

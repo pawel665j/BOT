@@ -123,7 +123,7 @@ let stepInFlight = false; // ПУНКТ 5: защита от двойного go
 let travelTarget = null;      // ПУНКТ 9: конечная цель дальнего перехода
 let travelInFlight = false;
 const TRAVEL_SEGMENT = 48;        // блоков на сегмент
-const TRAVEL_SEG_TIMEOUT = 45000; // мс на сегмент
+const TRAVEL_SEG_TIMEOUT = 60000; // мс на сегмент
 let stdinBackpressure = false;
 
 // Состояние для последовательности действий
@@ -951,16 +951,33 @@ async function executeNextStep() {
         const id = bot.registry.blocksByName[blockName]?.id;
         if (id) defaultMove.blocksCantBreak.delete(id);
     }
-    defaultMove.maxDropDown = 2;
-    defaultMove.allow1by1towers = false;
+    defaultMove.canDig = true;
+    defaultMove.allow1by1towers = true;   // разрешаем столб из блоков для вылезания
+    defaultMove.maxDropDown = 3;
+    // блоки для столба/мостика — только те, что реально есть в инвентаре
+    defaultMove.scafoldingBlocks = [];
+    for (const it of bot.inventory.items()) {
+        if (['dirt','cobblestone','cobbled_deepslate','stone','netherrack','oak_planks'].includes(it.name)) {
+            const id = bot.registry.itemsByName[it.name]?.id;
+            if (id && !defaultMove.scafoldingBlocks.includes(id)) defaultMove.scafoldingBlocks.push(id);
+        }
+    }
     bot.pathfinder.setMovements(defaultMove);
 
     const stepDist = bot.entity.position.distanceTo(new Vec3(step.x, step.y, step.z));
-    const stepTimeout = Math.min(15000, STEP_TIMEOUT_MS + Math.ceil(stepDist) * 1000);
+    const hasPick = bot.inventory.items().some(i => i.name.endsWith('_pickaxe'));
+    const perBlock = hasPick ? 1500 : 9000;          // кирка ~0.6с/блок, рука 7.5с/блок
+    const stepTimeout = Math.min(60000, 6000 + Math.ceil(stepDist) * perBlock);
+
+    // ПУНКТ 8: GoalBlock для целых координат — убивает фальшивый «Arrived»
+    const isIntStep = Number.isInteger(step.x) && Number.isInteger(step.y) && Number.isInteger(step.z);
+    const stepGoal = isIntStep
+        ? new goals.GoalBlock(step.x, step.y, step.z)
+        : new goals.GoalNear(step.x, step.y, step.z, 1);
 
     try {
         try {
-            await gotoWithTimeout(new goals.GoalNear(step.x, step.y, step.z, 1), stepTimeout);
+            await gotoWithTimeout(stepGoal, stepTimeout);
             if (myGen !== routeGen) return;
             console.log(`[JS] Arrived at ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
             if (routeIndex >= currentRoute.length) {
@@ -969,6 +986,7 @@ async function executeNextStep() {
         } catch (err) {
             if (myGen !== routeGen) { isMoving = false; return; }
             console.log(`[JS] Pathfinding failed: ${err.message}`);
+            console.log('[JS] inventory: ' + (bot.inventory.items().map(i => i.name + 'x' + i.count).join(', ') || 'EMPTY'));
             const tb = bot.blockAt(new Vec3(Math.floor(step.x), Math.floor(step.y), Math.floor(step.z)));
             const tbBelow = bot.blockAt(new Vec3(Math.floor(step.x), Math.floor(step.y) - 1, Math.floor(step.z)));
             console.log(`[JS] failed step block=${tb ? tb.name : 'null'} below=${tbBelow ? tbBelow.name : 'null'}`);
@@ -1031,8 +1049,8 @@ async function travelNextSegment() {
 
         const mv = new Movements(bot);
         mv.maxDropDown = 3;
-        mv.allow1by1towers = false;
-        mv.canDig = false; // не гриферим мир
+        mv.allow1by1towers = true;    // разрешаем столб из блоков для вылезания
+        mv.canDig = true;             // разрешаем копать препятствия
         bot.pathfinder.setMovements(mv);
 
         console.log(`[JS] TRAVEL segment → ${wx},${wy},${wz} (осталось ${dist.toFixed(0)} блоков)`);
@@ -1161,7 +1179,7 @@ async function sendState(extra = {}, force = false) {
             chunks: null,
             moving: isMoving,
             route_in_progress: routeInProgress || bot.pathfinder.isMoving(),
-            stuck: stuckTime > 5000, // backstop ВЫШЕ goto_timeout (≤15с): не отменяем живой goto раньше таймаута
+            stuck: !stepInFlight && !travelInFlight && stuckTime > 5000, // пока идёт шаг — не отменяем
             on_fire: !!(bot.entity.metadata && (bot.entity.metadata[0] & 1)),
             in_lava: (bot.blockAt(bot.entity.position.floored()) || {}).name === 'lava',
             falling: !bot.entity.onGround && !!bot.entity.velocity && bot.entity.velocity.y < -0.1
