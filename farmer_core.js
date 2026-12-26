@@ -122,11 +122,8 @@ let routeGen = 0; // ПУНКТ 2: поколение маршрута — от�
 let stepInFlight = false; // ПУНКТ 5: защита от двойного goto
 let travelTarget = null;
 let travelInFlight = false;
-let travelSegLen = 24;            // длина сегмента — АДАПТИВНАЯ
-let travelFails = 0;
-const TRAVEL_SEG_MAX = 32;
-const TRAVEL_SEG_MIN = 4;
-const TRAVEL_SEG_TIMEOUT = 45000;
+let travelSegLen = 24, travelFails = 0;
+const TRAVEL_SEG_MAX = 40, TRAVEL_SEG_MIN = 4, TRAVEL_SEG_TIMEOUT = 60000;
 let stdinBackpressure = false;
 
 // Состояние для последовательности действий
@@ -167,9 +164,10 @@ function writeToPython(data, label) {
 
 bot.once('spawn', async () => {
     console.log(`[JS] API Body spawned at ${bot.entity.position}`);
-    bot.pathfinder.thinkTimeout = 20000; // мс на поиск пути; дефолт 5000 — мало
-    bot.pathfinder.tickTimeout = 60;     // мс вычислений за тик (дефолт 40)
+    bot.pathfinder.thinkTimeout = 20000;
+    bot.pathfinder.tickTimeout = 60;
     console.log(`[JS] pathfinder limits: think=${bot.pathfinder.thinkTimeout} tick=${bot.pathfinder.tickTimeout}`);
+    console.log('[JS] inventory: ' + (bot.inventory.items().map(i=>i.name+'x'+i.count).join(', ') || 'EMPTY'));
     startPython();  // Сначала запускаем Python!
     await new Promise(r => setTimeout(r, 500));  // Даём Python время запуститься
     // Отправляем начальную карту окружения сразу
@@ -443,6 +441,7 @@ async function handlePythonCommand(cmd) {
 
         case 'WAIT':
             console.log(`[JS] Wait ${cmd.ms}ms (reason: ${cmd.reason || 'none'})`);
+            travelTarget = null;
             routeGen++;              // инвалидируем текущий/зависший goto
             routeInProgress = false;
             currentRoute = [];
@@ -913,6 +912,33 @@ function stopMoving() {
 // === ПУНКТ 1: goto с таймаутом и принудительной остановкой pathfinder ===
 const STEP_TIMEOUT_MS = 8000; // базовый лимит на один шаг, мс (тюнится)
 
+const STONE_FAMILY = ['stone','deepslate','granite','diorite','andesite','tuff',
+  'cobblestone','cobbled_deepslate','stone_bricks','obsidian','bedrock'];
+
+function makeMovements() {
+  const mv = new Movements(bot);
+  mv.canDig = true;              // землю/траву/песок копаем рукой — это быстро
+  mv.allow1by1towers = true;     // столб под себя, если есть блоки
+  mv.maxDropDown = 3;
+  // камень НЕ копаем: без кирки 7.5с/блок = гарантированный таймаут
+  for (const n of STONE_FAMILY) {
+    const id = bot.registry.blocksByName[n]?.id;
+    if (id !== undefined) mv.blocksCantBreak.add(id);
+  }
+  for (const n of ['vine','short_grass','tall_grass','fern','large_fern','dead_bush']) {
+    const id = bot.registry.blocksByName[n]?.id;
+    if (id !== undefined) mv.blocksCantBreak.delete(id);
+  }
+  mv.scafoldingBlocks = [];
+  for (const it of bot.inventory.items()) {
+    if (['dirt','cobblestone','cobbled_deepslate','oak_planks'].includes(it.name)) {
+      const id = bot.registry.itemsByName[it.name]?.id;
+      if (id !== undefined && !mv.scafoldingBlocks.includes(id)) mv.scafoldingBlocks.push(id);
+    }
+  }
+  return mv;
+}
+
 function gotoWithTimeout(goal, ms) {
     return new Promise((resolve, reject) => {
         let settled = false;
@@ -950,28 +976,10 @@ async function executeNextStep() {
 
     console.log(`[JS] Pathfinding to ${step.x.toFixed(1)},${step.y.toFixed(1)},${step.z.toFixed(1)}`);
 
-    const defaultMove = new Movements(bot);
-    const passableBlocks = ['vine', 'short_grass', 'tall_grass', 'fern', 'large_fern',
-                            'dead_bush', 'seagrass', 'tall_seagrass', 'kelp', 'kelp_plant'];
-    for (const blockName of passableBlocks) {
-        const id = bot.registry.blocksByName[blockName]?.id;
-        if (id) defaultMove.blocksCantBreak.delete(id);
-    }
-    defaultMove.canDig = false;          // НЕТ кирки → не планируем пути через камень
-    defaultMove.allow1by1towers = true;  // столб вверх, если в инвентаре есть блоки
-    defaultMove.maxDropDown = 3;
-    // блоки для столба — только те, что реально лежат в инвентаре
-    defaultMove.scafoldingBlocks = [];
-    for (const it of bot.inventory.items()) {
-        if (['dirt','cobblestone','cobbled_deepslate','stone','netherrack','oak_planks'].includes(it.name)) {
-            const id = bot.registry.itemsByName[it.name]?.id;
-            if (id && !defaultMove.scafoldingBlocks.includes(id)) defaultMove.scafoldingBlocks.push(id);
-        }
-    }
-    bot.pathfinder.setMovements(defaultMove);
+    bot.pathfinder.setMovements(makeMovements());
 
     const stepDist = bot.entity.position.distanceTo(new Vec3(step.x, step.y, step.z));
-    const stepTimeout = Math.min(15000, STEP_TIMEOUT_MS + Math.ceil(stepDist) * 1000);
+    const stepTimeout = Math.min(20000, STEP_TIMEOUT_MS + Math.ceil(stepDist) * 2000);
 
     // ПУНКТ 8: GoalBlock для целых координат — убивает фальшивый «Arrived»
     const isIntStep = Number.isInteger(step.x) && Number.isInteger(step.y) && Number.isInteger(step.z);
@@ -1022,7 +1030,7 @@ async function executeNextStep() {
 }
 
 /**
- * TRAVEL — дальние переходы сегментами с адаптивной длиной
+ * TRAVEL — дальние переходы сегментами с адаптивной длиной, GoalXZ (Y не важен)
  */
 async function travelNextSegment() {
   if (travelInFlight) return;
@@ -1034,62 +1042,49 @@ async function travelNextSegment() {
   try {
     const p = bot.entity.position;
     const dx = travelTarget.x - p.x, dz = travelTarget.z - p.z;
-    const dist = Math.sqrt(dx * dx + dz * dz);
+    const dist = Math.sqrt(dx*dx + dz*dz);
     if (dist <= 3) {
       console.log('[JS] TRAVEL arrived at destination');
       travelTarget = null; travelSegLen = 24; travelFails = 0;
-      routeInProgress = false; isMoving = false;
-      stopMoving();
+      routeInProgress = false; isMoving = false; stopMoving();
       sendState({ travel_done: true }, true);
       return;
     }
     const seg = Math.min(travelSegLen, dist);
     const k = seg / dist;
-    const wx = Math.floor(p.x + dx * k);
-    const wz = Math.floor(p.z + dz * k);
-    const wy = Math.floor(p.y);   // своя высота, не тянем Y к цели
-    wp = { x: wx, y: wy, z: wz };
+    const wx = Math.floor(p.x + dx*k), wz = Math.floor(p.z + dz*k);
+    wp = { x: wx, y: Math.floor(p.y), z: wz };
 
-    const mv = new Movements(bot);
-    mv.canDig = false;            // кирки нет — в камень не лезем
-    mv.allow1by1towers = true;
-    mv.maxDropDown = 3;
-    bot.pathfinder.setMovements(mv);
-
-    console.log(`[JS] TRAVEL seg=${seg.toFixed(0)} → ${wx},${wy},${wz} (осталось ${dist.toFixed(0)})`);
-    isMoving = true;
-    stuckTime = 0;
-    // радиус 3: точка может быть внутри рельефа — точный блок не требуем
-    await gotoWithTimeout(new goals.GoalNear(wx, wy, wz, 3), TRAVEL_SEG_TIMEOUT);
+    bot.pathfinder.setMovements(makeMovements());
+    console.log(`[JS] TRAVEL seg=${seg.toFixed(0)} → ${wx},?,${wz} (осталось ${dist.toFixed(0)})`);
+    isMoving = true; stuckTime = 0;
+    await gotoWithTimeout(new goals.GoalXZ(wx, wz), TRAVEL_SEG_TIMEOUT); // Y не важен!
     if (myGen !== routeGen) return;
     isMoving = false;
-
     if (bot.entity.position.distanceTo(startPos) < 1) throw new Error('no_progress');
 
     travelFails = 0;
-    travelSegLen = Math.min(TRAVEL_SEG_MAX, travelSegLen * 2);  // вышло — шагаем шире
+    travelSegLen = Math.min(TRAVEL_SEG_MAX, travelSegLen * 2);
     sendState({}, true);
     setTimeout(() => travelNextSegment(), 100);
   } catch (err) {
     if (myGen !== routeGen) { isMoving = false; return; }
     isMoving = false;
     travelFails++;
-    travelSegLen = Math.max(TRAVEL_SEG_MIN, Math.floor(travelSegLen / 2)); // не вышло — мельче
-    console.log(`[JS] TRAVEL seg failed (${err.message}) → следующий seg=${travelSegLen}, fails=${travelFails}`);
-    try { bot.pathfinder.setGoal(null); } catch (e) {}
-    try { bot.pathfinder.stop(); } catch (e) {}
+    travelSegLen = Math.max(TRAVEL_SEG_MIN, Math.floor(travelSegLen / 2));
+    console.log(`[JS] TRAVEL failed (${err.message}) → следующий seg=${travelSegLen}, fails=${travelFails}`);
+    try { bot.pathfinder.setGoal(null); } catch(e){}
+    try { bot.pathfinder.stop(); } catch(e){}
     if (travelFails < 5 && travelTarget) {
       stuckTime = 0;
       setTimeout(() => travelNextSegment(), 300);   // пробуем короче, Python не трогаем
       return;
     }
-    const p = bot.entity.position;
     travelTarget = null; travelFails = 0; travelSegLen = 24;
     routeInProgress = false;
-    sendState({
-      stuck: true, route_in_progress: false, travel_error: err.message,
-      stuck_target: wp || { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) }
-    }, true);
+    const p = bot.entity.position;
+    sendState({ stuck: true, route_in_progress: false, travel_error: err.message,
+      stuck_target: wp || { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) } }, true);
   } finally {
     travelInFlight = false;
   }
